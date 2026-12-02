@@ -32,7 +32,6 @@ CARDS = [
     ("calendar", "clip:CalendarTab@5.0", "A calendar tab", "The days, their events and what you did on each one"),
     ("quests", "clip:Quests@5.0", "Quest tree with names", "Click a quest to read how you got there"),
     ("item-picker", "clip:ItemFinder@7.0#40,100,660,650", "Available items first", "Picking from your chests: what fits comes first, added up and sorted for that station"),
-    ("folio", "clip:FolioButton@3.0#40,10,950,660", "The Folio at the alchemy table", "Once it is built, its formulas are one click away from the ingredients"),
 ]
 
 

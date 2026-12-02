@@ -23,25 +23,6 @@
       "webp": "9afb5289f50aa049"
     }
   },
-  "FolioButton": {
-    "date": "2026-11-24",
-    "files": {
-      "GK2Crafting/CraftingModule.cs": "2cbbeaa42e8fc305",
-      "GK2Crafting/FolioButton.cs": "2c14b2df4f8cb30b",
-      "GK2Crafting/art/folio_book.png": "09fccea42abf1d34",
-      "clips.txt": "c3202ee0f6ed6361",
-      "docs/cenarios/alquimia-mesa.cs": "8e46a38212a9a7fb",
-      "docs/cenarios/demo-folio.cs": "14db5652b36d6f9b",
-      "docs/cenarios/fechar-janelas.cs": "6c62576d3fdc5a08",
-      "tools/snippet/DemoKit.cs": "26d68e222f910497",
-      "tools/snippet/Slots.cs": "60719f4e37c234dd"
-    },
-    "game": "1.012.9",
-    "media": {
-      "webm": "dba331dd9270215e",
-      "webp": "b36204eab0bdba80"
-    }
-  },
   "Hud": {
     "date": "2026-11-15",
     "files": {
@@ -102,21 +83,21 @@
     }
   },
   "ItemFinder": {
-    "date": "2026-11-24",
+    "date": "2026-12-02",
     "files": {
-      "GK2Crafting/CraftingModule.cs": "2cbbeaa42e8fc305",
+      "GK2Crafting/CraftingModule.cs": "7a71c809018cb397",
       "GK2Crafting/ItemFinder.cs": "ec1ce167da379af5",
       "clips.txt": "4c82ba82678d3691",
-      "docs/cenarios/alquimia-mesa.cs": "8e46a38212a9a7fb",
+      "docs/cenarios/alquimia-mesa.cs": "46c05463de76f7a0",
       "docs/cenarios/demo-itemfinder.cs": "c481a2e537856c59",
       "docs/cenarios/fechar-janelas.cs": "6c62576d3fdc5a08",
       "tools/snippet/DemoKit.cs": "26d68e222f910497",
       "tools/snippet/Slots.cs": "60719f4e37c234dd"
     },
-    "game": "1.012.9",
+    "game": "1.013.4",
     "media": {
-      "webm": "2313ad58c9902008",
-      "webp": "8f4bb57bea1f8d5e"
+      "webm": "0b6e50634d2d0d11",
+      "webp": "e19a2b31602c11ad"
     }
   },
   "Journal": {

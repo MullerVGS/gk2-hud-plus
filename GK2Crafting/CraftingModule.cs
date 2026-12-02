@@ -4,8 +4,8 @@ using GK2Shared;
 namespace GK2Crafting
 {
     /// <summary>
-    /// Atalhos nas janelas das estações de craft. Por ora, o Folio na mesa de alquimia (<see cref="FolioButton"/>):
-    /// uma célula com o ícone do Folio no painel de ingredientes abre a janela nativa do Folio por cima da mesa.
+    /// Atalhos nas janelas das estações de craft. Por ora, os disponíveis primeiro na escolha de item dos baús
+    /// (<see cref="ItemFinder"/>).
     /// </summary>
     internal sealed class CraftingModule
     {
@@ -22,11 +22,6 @@ namespace GK2Crafting
             Instance = this;
             Log = host.Log;
             host.Module("crafting", null, () => { if (Instance == this) Instance = null; });
-            host.Feature("FolioButton", "crafting", "Alchemy", "FolioButton",
-                new Loc("Folio at the alchemy table", "Folio na mesa de alquimia"),
-                new Loc("Open the Folio from the alchemy table window, once the Folio is built.",
-                    "Abre o Folio pela janela da mesa de alquimia, depois que o Folio foi construído."),
-                h => new FolioButton(h), dispose: b => b.Dispose());
             FeatureInfo hideChests = null;
             FeatureInfo finder = host.Feature("ItemFinder", "crafting", "ItemPicker", "Available",
                 new Loc("Available items first", "Disponíveis primeiro"),

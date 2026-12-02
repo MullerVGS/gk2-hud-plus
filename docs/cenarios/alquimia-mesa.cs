@@ -27,6 +27,8 @@ public static class Snippet
             if (escolha.IsShown) escolha.Close();
             var folio = LazyUI.GetWindow<UIAlchemyFolioWindow>();
             if (folio.IsShown) folio.Close();
+            var receitas = LazyUI.GetWindow<UIAlchemyRecipesWindow>();
+            if (receitas.IsShown) receitas.Close();
             if (win.IsShown) win.Close();
             yield return "fechada"; yield break;
         }

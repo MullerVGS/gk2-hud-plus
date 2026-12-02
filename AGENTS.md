@@ -172,7 +172,7 @@ Frase longa foi recusada ("coisa de programador"): onde o jogo tem widget ou íc
 - `Names.IsDevId` exige uma letra: um relógio ("8:56") não é id.
 - Cenários: `canteiro-janela.cs` (janela nativa do canteiro, referência), `gk2hud-item-fixar.cs` (tooltip de item, com ou
   sem fixar), `controls.cs` (janela de Controls), `gk2hud-mundo-hover.cs` + `gk2hud-mundo-fixar.cs` (mundo).
-- `docs/cenarios/fechar-janelas.cs` é preparo de todos os clipes: mexer nele defasa os 16. O `gk2 check` precisa do
+- `docs/cenarios/fechar-janelas.cs` é preparo de todos os clipes: mexer nele defasa todos. O `gk2 check` precisa do
   `Steam_1` carregado (`carregar-slot.cs`); com o save de gravação ele acusa "deixou passar um bug conhecido".
 
 ## Calendário com a arte do jogo (HUD+ 0.4.0)
@@ -198,17 +198,10 @@ Frase longa foi recusada ("coisa de programador"): onde o jogo tem widget ou íc
 
 Mod de jogador (`GK2Crafting/`, `mullervgs.gk2.crafting`, categoria `crafting` do HUD+): atalhos nas janelas das estações
 de craft.
-- **Folio na mesa de alquimia** (`FolioButton`, desde HUD+ 0.7.0): célula `comm-item_cell-dark` (a do Boost) no canto de
-  cima à direita do painel de ingredientes da `UIAlchemyWindow`, com o livro do Folio do mundo (25x18, sem o atril) e, no
-  hover, o quadro de foco das células (`selection`, 42x42) e os sons do `LazyButton` da célula de resultado. O Folio é
-  objeto 3D (malha `alchemical_folio`, não sprite): a arte sai de `folio-render.cs` (câmera própria, 1 px de arte = 1 px)
-  + `tools/art/folio-livro.py` (recorte, só pixels originais) e vai embutida (`gk2crafting.folio_book.png`;
-  `ImageConversion.LoadImage` por reflexão, como no calendário). Tooltip nativo com
-  `alchemy_recipe_book`/`_d` (nome e descrição do Folio). O clique abre `UIAlchemyFolioWindow` como o livro do mundo
-  (`Flow_OpenFolioWindow`, grafo `alchemy_recipe_book`); a pilha de janelas devolve a mesa ao fechar. Só aparece se existe
-  `alchemy_recipe_book` no mundo (`WorldData.GetWgoDataList`, cache por id): o Folio é construção que precisa ser
-  liberada. Escondida com controle (sem navegação até ela). Descartados: `i_b_scrollcase` (desenho de planta, lia como
-  "construir") e o pergaminho `i_recipe_bag_alchemy` (o pedido foi o livro do jogo).
+- **Folio na mesa de alquimia** (HUD+ 0.7.0, removido na 0.7.1): o jogo 1.013.4 redesenhou a `UIAlchemyWindow` com um
+  botão nativo Recipes (`recipesBtn` → `UIAlchemyRecipesWindow`, receitas conhecidas que preenchem a mesa) e o pin de
+  receita; a coluna da direita ficou sem canto livre para a célula de 44 px e foi decidido tirar o botão em vez de
+  espremê-lo. Abrir o Folio por código continua em `alquimia-mesa.cs ACAO=folio` (`UIAlchemyFolioWindow`).
 - **Disponíveis primeiro** (`ItemFinder`, desde HUD+ 0.7.0): a `UIMultiInventoryWindow` é a mesma janela de escolha em 10
   telas (ingrediente da alquimia, máquina de recurso, embalsamar, órgão na autópsia, coleira na ressurreição e no zumbi,
   equipamento de zumbi, peça do túmulo, sermão, máquina de pânico, semente/adubo). Postfix no construtor do
@@ -225,10 +218,10 @@ de craft.
   janela com ela aberta duplica as seções (o `Draw` não solta as antigas) e o `Hide` nativo quebra; para reordenar,
   `InventoryWidget.Redraw()` só da seção. Selos e botão saem antes do `Hide` (widgets do pool) e o que é descartado é
   renomeado e escondido na hora (o `Destroy` só age no fim do quadro).
-- Cenários: `alquimia-mesa.cs` (teleporta e abre a mesa; `MESA` = índice, `ACAO=listar|folio|fechar`), `demo-folio.cs`,
+- Cenários: `alquimia-mesa.cs` (teleporta e abre a mesa; `MESA` = índice, `ACAO=listar|folio|fechar`),
   `alquimia-ingrediente.cs` (abre a escolha pelo "+"), `escolha-itens.cs` (lista, troca a ordem, clica), `escolha-simular.cs`
-  (abre a escolha como se fosse outra tela, só visual), `demo-itemfinder.cs`, `folio-render.cs`.
-  Referências: `docs/referencia/alquimia.png`, `folio.png`.
+  (abre a escolha como se fosse outra tela, só visual), `demo-itemfinder.cs`.
+  Referência: `docs/referencia/alquimia.png` (layout do 1.013.4, com Recipes e pin).
 
 ## GK2 Saves
 
