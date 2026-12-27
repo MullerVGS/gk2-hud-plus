@@ -105,7 +105,7 @@ namespace GK2Insight
 
         private static string State(ZombieWgoData z)
         {
-            string warn = z.ShouldShowNoStorageIcon ? Panel.Warn(" SEM ESPAÇO") : "";
+            string warn = z.NotWorkingReason == ZombieNotWorkingReason.None ? "" : Panel.Warn(" " + Stopped(z.NotWorkingReason));
             switch (z.ZombieType)
             {
                 case ZombieType.Caretaker: return z.CaretakerState + warn;
@@ -117,6 +117,20 @@ namespace GK2Insight
                 default:
                     MovementComponent mc = z.MovementComponent;
                     return (mc != null && mc.IsMoving ? "andando" : Panel.Dim("parado")) + warn;
+            }
+        }
+
+        private static string Stopped(ZombieNotWorkingReason r)
+        {
+            switch (r)
+            {
+                case ZombieNotWorkingReason.NoStorageSpace:
+                case ZombieNotWorkingReason.NoSupplyShelfSpace: return "SEM ESPAÇO";
+                case ZombieNotWorkingReason.NoChest: return "SEM BAÚ";
+                case ZombieNotWorkingReason.NoGardenTablet: return "SEM PLACA";
+                case ZombieNotWorkingReason.NoShovel: return "SEM PÁ";
+                case ZombieNotWorkingReason.NotEnoughTalent: return "SEM MAESTRIA";
+                default: return r.ToString();
             }
         }
 

@@ -214,12 +214,14 @@ de craft.
   status embaixo à esquerda) com o `countLabel` clonado: números nas cores das runas/caveiras (o ícone de fonte tem 12 px
   de arte e três não cabem em 42). Botão de ordem = clone do `MoveAllSimilarItemsBtn` do cabeçalho com os ícones da
   ordem; tooltip por `UIMouseTooltip.AttachCustom` (o `Attach` só mostra chave de tradução que existe); escolha em
-  `[ItemPicker] Sort`. Opção `HideChests` (ligada) esconde as seções dos baús depois do desenho. Armadilhas: `Redraw()` da
+  `[ItemPicker] Sort`. Opção `HideChests` (ligada) esconde as seções dos baús depois do desenho. Na alquimia (desde HUD+ 0.7.2) os ingredientes que a mesa
+  não aceita agora (sem pesquisa, ou além do limite de runas) ficam no fim da seção, escurecidos: escondidos, quem tem
+  poucos ingredientes pesquisados vê a janela quase vazia (causa provável, não confirmada, do relato "o mod impede a mistura" na Workshop). Armadilhas: `Redraw()` da
   janela com ela aberta duplica as seções (o `Draw` não solta as antigas) e o `Hide` nativo quebra; para reordenar,
   `InventoryWidget.Redraw()` só da seção. Selos e botão saem antes do `Hide` (widgets do pool) e o que é descartado é
   renomeado e escondido na hora (o `Destroy` só age no fim do quadro).
 - Cenários: `alquimia-mesa.cs` (teleporta e abre a mesa; `MESA` = índice, `ACAO=listar|folio|fechar`),
-  `alquimia-ingrediente.cs` (abre a escolha pelo "+"), `escolha-itens.cs` (lista, troca a ordem, clica), `escolha-simular.cs`
+  `alquimia-ingrediente.cs` (abre a escolha pelo "+"), `alquimia-misturar.cs` (mistura de ponta a ponta por raycast; na bateria do `gk2 update`), `escolha-itens.cs` (lista, troca a ordem, clica), `escolha-simular.cs`
   (abre a escolha como se fosse outra tela, só visual), `demo-itemfinder.cs`.
   Referência: `docs/referencia/alquimia.png` (layout do 1.013.4, com Recipes e pin).
 

@@ -23,6 +23,9 @@ namespace GK2Crafting
     /// <item>Ordem e selo dependem da tela (<see cref="Kind"/>): runas na alquimia, caveiras na autópsia e no embalsamar,
     /// maestria no equipamento de zumbi, qualidade (a estrela já é da célula nativa) em oração, canteiro e túmulo. Com duas
     /// ordens, o botão do cabeçalho (clone do "mover parecidos" nativo) alterna; a escolha fica no .cfg por tela.</item>
+    /// <item>Na alquimia, os ingredientes que o jogador tem mas a mesa não aceita agora (falta pesquisar, ou passam do limite
+    /// de runas) ficam no fim, escurecidos como o jogo faz: com os baús escondidos, eles sumiriam sem explicação. O motivo
+    /// da pesquisa está no tooltip nativo do item.</item>
     /// <item>Com <c>[ItemPicker] HideChests</c>, as seções de cada baú ficam escondidas (continuam desenhadas: o clique
     /// usa as células delas).</item>
     /// </list>
@@ -80,6 +83,7 @@ namespace GK2Crafting
         {
             public Item Shown, Real;
             public int Total;
+            public bool Blocked;
         }
 
         /// <summary>Uma abertura da janela: a seção, as entradas e a tela que a abriu.</summary>
@@ -110,6 +114,7 @@ namespace GK2Crafting
             List<InventoryWidgetDataBase> list = data.MultiInventoryWidgetData.inventoriesData;
             if (list.Count == 0 || data.MultiInventory == null) return;
             InventoryWidgetDataBase native = list[0];
+            Kind kind = Detect(clicked, available);
 
             var entries = new List<Entry>();
             var byId = new Dictionary<string, Entry>();
@@ -119,14 +124,13 @@ namespace GK2Crafting
                 foreach (Item item in inv.Data.Inventory)
                 {
                     if (item == null || item.IsEmpty) continue;
-                    if (item.IsBag) { foreach (Item inner in item.Inventory) Collect(inner, available, entries, byId); }
-                    else Collect(item, available, entries, byId);
+                    if (item.IsBag) { foreach (Item inner in item.Inventory) Collect(inner, kind, available, entries, byId); }
+                    else Collect(item, kind, available, entries, byId);
                 }
             }
             if (entries.Count == 0) return;
 
-            Kind kind = Detect(clicked, available);
-            CraftingModule.Log.LogInfo($"ItemFinder: {kind} ({clicked?.Method.DeclaringType?.FullName}.{clicked?.Method.Name}), {entries.Count} tipos");
+            CraftingModule.Log.LogInfo($"ItemFinder: {kind} ({clicked?.Method.DeclaringType?.FullName}.{clicked?.Method.Name}), {entries.Count} tipos, {entries.Count(e => e.Blocked)} bloqueados");
             var s = new Session
             {
                 Data = data, Kind = kind, Orders = OrdersOf(kind), Entries = entries, ByShown = new Dictionary<Item, Entry>(),
@@ -165,9 +169,11 @@ namespace GK2Crafting
             session = s;
         }
 
-        private static void Collect(Item item, Func<Item, bool> available, List<Entry> entries, Dictionary<string, Entry> byId)
+        private static void Collect(Item item, Kind kind, Func<Item, bool> available, List<Entry> entries, Dictionary<string, Entry> byId)
         {
-            if (item == null || item.IsEmpty || item.IsBag || !available(item)) return;
+            if (item == null || item.IsEmpty || item.IsBag) return;
+            bool blocked = !available(item);
+            if (blocked && !(kind == Kind.Alchemy && item.Definition != null && item.Definition.canBeUsedInAlchemy)) return;
             bool stacks = !item.HasProperty<DurabilitySerializedItemProperty>();
             if (stacks && byId.TryGetValue(item.id, out Entry e))
             {
@@ -175,7 +181,7 @@ namespace GK2Crafting
                 if (item.Count > e.Real.Count) e.Real = item;
                 return;
             }
-            e = new Entry { Real = item, Total = item.Count };
+            e = new Entry { Real = item, Total = item.Count, Blocked = blocked };
             entries.Add(e);
             if (stacks) byId[item.id] = e;
         }
@@ -237,7 +243,7 @@ namespace GK2Crafting
         {
             Order o = s.Order;
             List<Entry> sorted = s.Entries
-                .OrderBy(e => Key(e, o).Item1).ThenByDescending(e => Key(e, o).Item2).ThenByDescending(e => Key(e, o).Item3)
+                .OrderBy(e => e.Blocked).ThenBy(e => Key(e, o).Item1).ThenByDescending(e => Key(e, o).Item2).ThenByDescending(e => Key(e, o).Item3)
                 .ThenByDescending(e => e.Total).ThenBy(e => e.Real.Definition?.sortOrder ?? 0).ThenBy(e => e.Real.id, StringComparer.Ordinal)
                 .ToList();
             s.Entries = sorted;

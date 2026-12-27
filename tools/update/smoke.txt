@@ -46,6 +46,11 @@ tools/update/refund.cs FASE=nao | diálogo fechado · validado |
 tools/update/refund.cs FASE=direito | diálogo aberto · validado |
 tools/update/refund.cs FASE=sim | diálogo fechado · validado | refund-confirmado
 docs/cenarios/fechar-janelas.cs | fechadas |
+docs/cenarios/alquimia-mesa.cs | aberta: | alquimia-mesa
+docs/cenarios/alquimia-misturar.cs ACAO=itens | itens [1-9]\d*, falhas 0 |
+docs/cenarios/alquimia-misturar.cs ACAO=preparar | seção do mod=True .* botão=True | alquimia-pronta
+docs/cenarios/alquimia-misturar.cs | MISTURA OK: seção do mod=True |
+docs/cenarios/fechar-janelas.cs | fechadas |
 docs/cenarios/insight-camadas.cs | local ligada | insight
 docs/cenarios/insight-camadas.cs LOCAL=false TECH=false | local desligada |
 docs/cenarios/guard-desligar.cs | do mod → engolida, do jogo → repassada |

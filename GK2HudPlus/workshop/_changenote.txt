@@ -1,3 +1,3 @@
-0.7.1
-- Checked on game version 1.013.4: every feature keeps working.
-- Removed: Folio at the alchemy table. The redesigned alchemy table now has its own Recipes button, and the Folio cell covered its label.
+0.7.2
+- Checked on game version 1.014.5.
+- Alchemy table: ingredients you have but can't use right now (not studied yet, or too many runes) stay visible at the end of the "Available" list, dimmed as in the original game. They used to be hidden, which made it look like there was nothing to mix. Hover an ingredient to see if it still needs studying.

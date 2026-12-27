@@ -83,10 +83,10 @@
     }
   },
   "ItemFinder": {
-    "date": "2026-12-02",
+    "date": "2026-12-27",
     "files": {
       "GK2Crafting/CraftingModule.cs": "7a71c809018cb397",
-      "GK2Crafting/ItemFinder.cs": "ec1ce167da379af5",
+      "GK2Crafting/ItemFinder.cs": "83a2049492e9acce",
       "clips.txt": "4c82ba82678d3691",
       "docs/cenarios/alquimia-mesa.cs": "46c05463de76f7a0",
       "docs/cenarios/demo-itemfinder.cs": "c481a2e537856c59",
@@ -94,10 +94,10 @@
       "tools/snippet/DemoKit.cs": "26d68e222f910497",
       "tools/snippet/Slots.cs": "60719f4e37c234dd"
     },
-    "game": "1.013.4",
+    "game": "1.014.5",
     "media": {
-      "webm": "0b6e50634d2d0d11",
-      "webp": "e19a2b31602c11ad"
+      "webm": "403b144f85fda415",
+      "webp": "714f9def5fdd4bf7"
     }
   },
   "Journal": {
