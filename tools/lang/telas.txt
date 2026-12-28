@@ -1,0 +1,12 @@
+# Telas de `gk2 lang telas <idioma>` (formato de tools/update/smoke.txt): prints e o detector de glifo faltando e texto cortado.
+docs/cenarios/fechar-janelas.cs | fechadas |
+docs/cenarios/hudplus-menu.cs | janela aberta | menu
+docs/cenarios/glifos-na-tela.cs | : 0 de .* 0 cortados |
+docs/cenarios/hudplus-menu.cs ACAO=fechar | . |
+docs/cenarios/fechar-janelas.cs | fechadas |
+docs/cenarios/gk2hud-calendario.cs ALVO=aba | open=True | aba
+docs/cenarios/glifos-na-tela.cs | : 0 de .* 0 cortados |
+docs/cenarios/fechar-janelas.cs | fechadas |
+docs/cenarios/gk2hud-item-fixar.cs ITEM=salt | . | item
+docs/cenarios/gk2hud-fechar.cs | . |
+docs/cenarios/fechar-janelas.cs | fechadas |

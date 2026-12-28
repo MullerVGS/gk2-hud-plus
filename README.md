@@ -5,7 +5,7 @@
 <p align="center">
   Quality-of-life mods for <b>Graveyard Keeper 2</b>, in one plugin.<br>
   More numbers, more context, a better map and a calendar. It looks like the game made it.<br>
-  <sub>English and Brazilian Portuguese, following the game's language.</sub>
+  <sub>Speaks every language of the game: English, German, Spanish, French, Japanese, Korean, Polish, Brazilian Portuguese, Russian, Turkish and Simplified Chinese, following the game's setting.</sub>
 </p>
 
 <p align="center">
@@ -55,9 +55,9 @@
 
 <p align="center"><img src="docs/showcase/World.webp" alt="Tooltips in the world" width="588"></p>
 
-**Quest tree.** NPC names on the quest tree. Click a quest to read how you got there.
+**Story Tree.** NPC names on the Story Tree. Click a quest to read how you got there.
 
-<p align="center"><img src="docs/showcase/Quests.webp" alt="Quest tree" width="588"></p>
+<p align="center"><img src="docs/showcase/Quests.webp" alt="Story Tree" width="588"></p>
 
 ### Calendar and journal
 

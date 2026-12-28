@@ -32,7 +32,7 @@ namespace GK2Hud.Calendar
         private const int X0 = 4, ColW = 96, HeaderH = 26, RangeY = 28, RangeH = 12, StripY = 40;
         private const int SceneH = 56, LabelY = SceneH + 2, LabelH = 12, EventsY = LabelY + LabelH + 2;
         private const int IconCell = 24, IconPitch = 32, TimeH = 10, PerRow = 3, MaxRows = 3;
-        private const int Pad = 10, LineH = 22, ColGap = 8, KindW = 104, OpenLimit = 8;
+        private const int Pad = 10, LineH = 22, ColGap = 8, KindW = 124, OpenLimit = 8;
         private const float DimAlpha = 0.4f;            // UIHUDWheelElement.iconColorInactive
         private const float PastIcon = 0.35f;           // o mesmo dos cartões do medalhão
         private const int Baseline = int.MinValue;

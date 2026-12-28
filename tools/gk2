@@ -322,6 +322,14 @@ im.save(sys.argv[1])" "$out" "$crop"
   lang)
     # Traduções (lang/*.json). `textos` relê os textos oficiais do jogo; o resto é o tools/lang/lang.py.
     if [ "${1:-}" = textos ]; then python3 "$HERE/tools/lang/extrair.py" "$GREEN/GraveyardKeeper2_Data" "$HERE/decomp/textos"
+    elif [ "${1:-}" = telas ]; then
+      # Prints do mod num idioma (.shots/*t-<idioma>-*) e textos cortados; o jogo volta ao inglês no fim.
+      l=${2:?idioma}; w=$(mktemp -d)
+      idioma() { sed "s/LANG = \"[^\"]*\"/LANG = \"$1\"/" "$HERE/docs/cenarios/gk2hud-idioma.cs" > "$w/idioma.cs"; "$0" run "$w/idioma.cs" | grep -o 'idioma: [a-z_-]*'; }
+      idioma "$l"; r=0
+      (cd "$HERE" && python3 tools/update/smoke.py "$0" tools/lang/telas.txt "$w" "t-$l") | cut -c1-200 || r=1
+      sed -n '/"result"/p' "$w"/*glifos*.log | sed 's/\\n/\n/g' | grep -E 'cortado \(|» em' | sort -u || true
+      idioma en; rm -rf "$w"; exit $r
     else python3 "$HERE/tools/lang/lang.py" "$@"; fi
     ;;
   promote)
@@ -481,7 +489,7 @@ winshot [nome]             print pela janela (fallback, sem ponte)
 log [n] [grep] | state | ping | windows | ui [filtro] [prof] [inativos 0|1] | wait [s]
 promote <Proj> [--green|--sem-hot]   entrega o mod aprovado (blue: Mods/Code + hot-reload pelo HotLoader; --green: ensaio)
 decomp                     regenera decomp/ (após update do jogo; depois rode `gk2 gatilhos`)
-lang textos|check|travar|folha|termo|oficial   traduções do mod (lang/*.json) e textos oficiais do jogo (tools/lang/lang.py)
+lang textos|telas|check|travar|folha|termo|oficial   traduções do mod (lang/*.json) e textos oficiais do jogo (tools/lang/lang.py)
 gatilhos [onde <termo>]    índice decomp/gatilhos.json (balanço + grafos de diálogo + código); `onde` diz quem libera/usa o termo
 check GK2HudPlus           barreira do promote: ids na tela, calendário × índice, auditoria do save carregado (sem spoiler)
 EOF

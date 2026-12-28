@@ -75,7 +75,7 @@
   "calendar.reset_tomorrow": "{0} = icon of a day (Pride). Weekly limits and shops reset on that day.",
   "calendar.reset_in": "{0} = icon of a day (Pride), {1} = number of days (2 to 5).",
   "calendar.reset_today": "The week resets today.",
-  "calendar.power_used": "{0} = name of a day (day.day_lust). Electric power of the Resurrection Room, not the player's Energy stat; it comes back when that day ends.",
+  "calendar.power_used": "{0} is always the name of one day, day.day_lust, inserted as is: the sentence may agree with it. Electric power of the Resurrection Room, not the player's Energy stat; it comes back when that day ends.",
   "calendar.donkey_chance": "{0} = percentage, {1} = calendar.corpse ('2 corpses'); inflect calendar.corpse to fit here, it is used nowhere else. The donkey brings corpses to the morgue.",
   "calendar.corpse": "Only used inside calendar.donkey_chance, as {1}.",
   "calendar.donkey_full": "{0}/{1} = bodies in the morgue / capacity. 'Trip' = one delivery by the donkey.",
@@ -84,7 +84,7 @@
   "calendar.days_range": "{0}-{1} = first and last visible day.",
   "calendar.any_time": "The event can happen at any hour of that day.",
   "calendar.j_baseline_d": "{0} = day number. Explains why these entries have no date.",
-  "calendar.j_completed_h": "Group title: quests completed that day.",
+  "calendar.j_completed_h": "Group title, only over quests completed that day (\"Completed · 3\"): agree with the word for quests.",
   "calendar.j_day": "{0} = day number, {1} = day icon.",
   "calendar.j_before": "{0} = day number.",
   "calendar.j_recipe": "Label: when the recipe was learned (a date follows).",
@@ -103,7 +103,7 @@
   "calendar.count_alchemy": "Alchemy formulas.",
   "calendar.ev_orders": "calendar.ev_*: name of a weekly event. _d = its description. Orders the town places with the player.",
   "calendar.ev_shops": "The weekly limit of happiness each shop gives resets on this day (description shown: the game's tt_trade_hap_likes). Not a restock of goods.",
-  "calendar.ev_linda": "Linda is a character; Green Scrolls are an item/technology point type in the game.",
+  "calendar.ev_linda": "Linda is a character; Green Scrolls are an item. The description shown under this title is the official tut_town_houses: use its name for the scrolls.",
   "calendar.ev_pr_machine": "PR = panic reduction (a joke on public relations). Use the game's name (panic_reduction_machine_1).",
   "calendar.ev_resurrection": "A storm that gives power to resurrect zombies.",
   "calendar.ev_nun": "The Nun is a character (npc_nun), Agatha, a woman.",
@@ -139,5 +139,9 @@
   "tooltip.w_zombie_busy": "The zombie at this station waits for another zombie to bring ingredients or take products away.",
   "calendar.power_ok": "Electric power of the Resurrection Room (key_resurrection, tut_resurrection_device), not the player's Energy stat.",
   "calendar.click_day": "Under a day popup and under the \"before the journal\" popup, which is not a day.",
-  "names.tree_linden": "names.*: check the official bush_* and tree_* names first. If the font lacks the species name (Chinese, Japanese), use an honest generic name, not a coinage."
+  "names.tree_linden": "names.*: check the official bush_* and tree_* names first. If the font lacks the species name (Chinese, Japanese), use an honest generic name, not a coinage.",
+  "names.bush_ashberry": "The game names this bush: use the official text of bush_ashberry_clr1_xxs.",
+  "names.bush_rhodod": "The game names this bush: use the official text of bush_rhodod_clr1_xxs.",
+  "names.bush_blueberry": "The game names this bush: use the official text of bush_blueberry_clr1_xxs.",
+  "calendar.ev_nun_d": "The player tells the Nun how many corpses to send (nun_asking_about_corpses_*: a few, lots, none)."
 }

@@ -178,7 +178,7 @@ namespace GK2Hud.Tooltips
         private static void PlaceRecipe(List<LazyWidgetDataBase> list, Styles s, List<LazyWidgetDataBase> recipe)
         {
             if (recipe == null || recipe.Count == 0) return;
-            int at = list.FindIndex(d => d is UITooltipTextWidgetData t && t.Text != null && t.Text.Contains(s.CraftedAtText));
+            int at = list.FindIndex(d => d is UITooltipTextWidgetData t && t.Text != null && t.Text.Contains(s.CraftedAtMark));
             if (at >= 0) { list.InsertRange(at + 1, recipe); return; }
             var block = new List<LazyWidgetDataBase>(recipe);
             if (block[0] is UITooltipNeedsItemWidgetData) block.Insert(0, new UITooltipTextWidgetData(L10n.T("recipe"), TextAlignmentOptions.Center, s.SmallSelected));
@@ -466,7 +466,7 @@ namespace GK2Hud.Tooltips
         private static bool HasCraftedAt(List<LazyWidgetDataBase> list, Styles s)
         {
             foreach (LazyWidgetDataBase d in list)
-                if (d is UITooltipTextWidgetData t && t.Text != null && t.Text.Contains(s.CraftedAtText)) return true;
+                if (d is UITooltipTextWidgetData t && t.Text != null && t.Text.Contains(s.CraftedAtMark)) return true;
             return false;
         }
 
@@ -479,7 +479,7 @@ namespace GK2Hud.Tooltips
         {
             for (int i = list.Count - 1; i >= 0; i--)
             {
-                if (!(list[i] is UITooltipTextWidgetData t) || t.Text == null || !t.Text.Contains(s.CraftedAtText) || Links.HasLinks(t.Text)) continue;
+                if (!(list[i] is UITooltipTextWidgetData t) || t.Text == null || !t.Text.Contains(s.CraftedAtMark) || Links.HasLinks(t.Text)) continue;
                 foreach (List<string> cand in candidates)
                 {
                     if (cand == null || cand.Count == 0) continue;

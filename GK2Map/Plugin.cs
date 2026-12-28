@@ -10,7 +10,7 @@ namespace GK2Map
     {
         public const string Guid = MapModule.LegacyGuid;
         public const string Name = "GK2 Map";
-        public const string Version = "0.4.1";
+        public const string Version = "0.5.0";
 
         internal ModHost Host { get; private set; }
         internal MapModule Module { get; private set; }

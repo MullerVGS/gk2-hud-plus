@@ -43,7 +43,7 @@ def digest(v):
 
 
 def clean(s):
-    return re.sub(r"</?nobr>|\u200b", "", s)
+    return re.sub(r"</?nobr>|\u200b", "", s).replace("\\u00A0", "\u00a0")   # o jogo grava o espaço não separável por extenso
 
 
 def native_chars(lang):

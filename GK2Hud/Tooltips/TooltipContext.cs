@@ -112,7 +112,9 @@ namespace GK2Hud.Tooltips
     {
         public TextStyle Header, HeaderBold, Description, Small, SmallSelected, Term;
         public string Lang;
-        public string CraftedAtText;    // LLBase.L("ui_crafted_at") no idioma atual
+        /// <summary>"Crafted at: " como o jogo escreve, sem estilo: acha a linha nativa. Com os dois-pontos porque a palavra sozinha
+        /// aparece em outros rótulos (em coreano é só "제작").</summary>
+        public string CraftedAtMark;
         public string CraftedAtLabel;   // rótulo "Crafted at: " já estilizado como o jogo monta
 
         private static Styles cached;
@@ -135,8 +137,8 @@ namespace GK2Hud.Tooltips
                 SmallSelected = Native.Style("selectedSmallDescriptionTextStyle"),
                 Term = Native.Style("perkDescriptionTextStyle"),
             };
-            s.CraftedAtText = LLBase.L("ui_crafted_at");
-            s.CraftedAtLabel = s.SmallSelected.ApplyStyleToString(s.CraftedAtText + ": ") ?? "";
+            s.CraftedAtMark = LLBase.L("ui_crafted_at") + ": ";
+            s.CraftedAtLabel = s.SmallSelected.ApplyStyleToString(s.CraftedAtMark) ?? "";
             cached = s;
             cachedFor = inst;
             return s;

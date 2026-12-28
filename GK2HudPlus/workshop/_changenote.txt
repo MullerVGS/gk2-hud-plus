@@ -1,3 +1,5 @@
-0.7.2
-- Checked on game version 1.014.5.
-- Alchemy table: ingredients you have but can't use right now (not studied yet, or too many runes) stay visible at the end of the "Available" list, dimmed as in the original game. They used to be hidden, which made it look like there was nothing to mix. Hover an ingredient to see if it still needs studying.
+0.8.0
+- The mod now speaks every language of the game: German, Spanish, French, Japanese, Korean, Polish, Russian, Turkish and Simplified Chinese join English and Brazilian Portuguese. It uses the same words as the game's own translation. If something reads wrong in your language, please leave a comment.
+- Chinese, Japanese and Korean: character names on the Story Tree and times in the calendar tab now show correctly.
+- The Nun's calendar entry said to ask her how many corpses the week needs. You are the one who tells her: fixed.
+- "Quest tree" is now "Story Tree", the name the game uses.
