@@ -1,15 +1,15 @@
 {
   "CalendarTab": {
-    "date": "2026-11-19",
+    "date": "2026-12-28",
     "files": {
-      "GK2Hud/Calendar/CalendarL10n.cs": "e6c6ad96ae87d358",
+      "GK2Hud/Calendar/CalendarL10n.cs": "7998aa6254163fa0",
       "GK2Hud/Calendar/CalendarModel.cs": "940e7b11b43b47ab",
-      "GK2Hud/Calendar/CalendarPage.cs": "4481b1051dd9c3a5",
+      "GK2Hud/Calendar/CalendarPage.cs": "b2b8d10609cd2b99",
       "GK2Hud/Calendar/CalendarTab.cs": "fc391de0a3724b3f",
-      "GK2Hud/Calendar/CalendarTooltip.cs": "804f3d2fe2db66f7",
+      "GK2Hud/Calendar/CalendarTooltip.cs": "c47aa3bdb0357f56",
       "GK2Hud/Calendar/WeekStrip.cs": "c869f329490f2751",
       "GK2Hud/Calendar/WheelFeature.cs": "09398e529328cbde",
-      "GK2Hud/Names.cs": "a0a81bc037c836b2",
+      "GK2Hud/Names.cs": "cefc2dbcfb4e5347",
       "clips.txt": "2bc109b4d547d2f6",
       "docs/cenarios/carregar-slot.cs": "0a7f164ef97a753d",
       "docs/cenarios/demo-calendar.cs": "0cc9f52afb12d0a1",
@@ -17,10 +17,10 @@
       "tools/snippet/DemoKit.cs": "26d68e222f910497",
       "tools/snippet/Slots.cs": "60719f4e37c234dd"
     },
-    "game": "1.012.7",
+    "game": "1.014.5",
     "media": {
-      "webm": "2fdd180f775fab23",
-      "webp": "9afb5289f50aa049"
+      "webm": "be36033598a8510f",
+      "webp": "0fd88a6880c4c9d1"
     }
   },
   "Hud": {
@@ -44,11 +44,11 @@
     }
   },
   "HudDayPlate": {
-    "date": "2026-11-15",
+    "date": "2026-12-28",
     "files": {
       "GK2Hud/Hud/HudFader.cs": "7e53c1aea27c6b47",
       "GK2Hud/Hud/HudFeature.cs": "2dc9e8de2d86fab8",
-      "GK2Hud/Hud/HudL10n.cs": "85e49cd85c00883c",
+      "GK2Hud/Hud/HudL10n.cs": "cfaace12debaa8b3",
       "clips.txt": "37683adb26fb8889",
       "docs/cenarios/demo-dayplate.cs": "47ba65a526c21ec1",
       "docs/cenarios/fechar-janelas.cs": "6c62576d3fdc5a08",
@@ -56,10 +56,10 @@
       "tools/snippet/DemoKit.cs": "26d68e222f910497",
       "tools/snippet/Slots.cs": "60719f4e37c234dd"
     },
-    "game": "1.012.7",
+    "game": "1.014.5",
     "media": {
-      "webm": "60ab50fcbed3a743",
-      "webp": "7e0d062f28e765a6"
+      "webm": "8b0dfd53a02a768c",
+      "webp": "5123f654f56b4309"
     }
   },
   "HudShowMax": {
@@ -83,10 +83,10 @@
     }
   },
   "ItemFinder": {
-    "date": "2026-12-27",
+    "date": "2026-12-28",
     "files": {
-      "GK2Crafting/CraftingModule.cs": "7a71c809018cb397",
-      "GK2Crafting/ItemFinder.cs": "83a2049492e9acce",
+      "GK2Crafting/CraftingModule.cs": "e2725f2693ac549a",
+      "GK2Crafting/ItemFinder.cs": "cab8ad5ebe4782aa",
       "clips.txt": "4c82ba82678d3691",
       "docs/cenarios/alquimia-mesa.cs": "46c05463de76f7a0",
       "docs/cenarios/demo-itemfinder.cs": "c481a2e537856c59",
@@ -96,17 +96,17 @@
     },
     "game": "1.014.5",
     "media": {
-      "webm": "403b144f85fda415",
-      "webp": "714f9def5fdd4bf7"
+      "webm": "c6e9d9c824bca03f",
+      "webp": "7a6e10fdb5198969"
     }
   },
   "Journal": {
-    "date": "2026-11-19",
+    "date": "2026-12-28",
     "files": {
-      "GK2Hud/Calendar/CalendarPage.cs": "4481b1051dd9c3a5",
+      "GK2Hud/Calendar/CalendarPage.cs": "b2b8d10609cd2b99",
       "GK2Hud/Journal/JournalTracker.cs": "33e21c5ef2689e4d",
-      "GK2Hud/Journal/JournalView.cs": "f2a3c6a26a566fa6",
-      "GK2Hud/Names.cs": "a0a81bc037c836b2",
+      "GK2Hud/Journal/JournalView.cs": "45a6763b2d9f178c",
+      "GK2Hud/Names.cs": "cefc2dbcfb4e5347",
       "clips.txt": "e0814dd8204e15ae",
       "docs/cenarios/carregar-slot.cs": "0a7f164ef97a753d",
       "docs/cenarios/demo-calendar.cs": "0cc9f52afb12d0a1",
@@ -114,16 +114,16 @@
       "tools/snippet/DemoKit.cs": "26d68e222f910497",
       "tools/snippet/Slots.cs": "60719f4e37c234dd"
     },
-    "game": "1.012.7",
+    "game": "1.014.5",
     "media": {
-      "webm": "8d540d18187a3cca",
-      "webp": "90d9214bb90a6c7b"
+      "webm": "3b8fad4df8a91d55",
+      "webp": "0858f8ed1d2ffbdd"
     }
   },
   "Map": {
-    "date": "2026-11-19",
+    "date": "2026-12-28",
     "files": {
-      "GK2Map/MapModule.cs": "8a6d2d7278307f4d",
+      "GK2Map/MapModule.cs": "b7dae4759cafa27a",
       "GK2Map/MapZoom.cs": "52ec3855c9d322d5",
       "GK2Map/PlaceView.cs": "49244608db2db5eb",
       "GK2Map/Places.cs": "ee5418952960f700",
@@ -135,16 +135,16 @@
       "tools/snippet/DemoKit.cs": "26d68e222f910497",
       "tools/snippet/Slots.cs": "60719f4e37c234dd"
     },
-    "game": "1.012.7",
+    "game": "1.014.5",
     "media": {
-      "webm": "9139e3907c324415",
-      "webp": "f6784c81d6e0e6e1"
+      "webm": "614643192cf4b19e",
+      "webp": "3dfada3661676cb7"
     }
   },
   "MapOrders": {
-    "date": "2026-11-19",
+    "date": "2026-12-28",
     "files": {
-      "GK2Map/MapModule.cs": "8a6d2d7278307f4d",
+      "GK2Map/MapModule.cs": "b7dae4759cafa27a",
       "GK2Map/Orders.cs": "e8368032028c75cc",
       "clips.txt": "e6d6473aa36bd8ea",
       "docs/cenarios/demo-orders.cs": "50160356fcb04bef",
@@ -154,24 +154,24 @@
       "tools/snippet/DemoKit.cs": "26d68e222f910497",
       "tools/snippet/Slots.cs": "60719f4e37c234dd"
     },
-    "game": "1.012.7",
+    "game": "1.014.5",
     "media": {
-      "webm": "341dc3c2a24a387a",
-      "webp": "a8a0b7e64c3183f4"
+      "webm": "70e0f3fb72f6298e",
+      "webp": "b60d8d4c554431b1"
     }
   },
   "MapPlaces": {
-    "date": "2026-11-19",
+    "date": "2026-12-28",
     "files": {
-      "GK2Map/L10n.cs": "b9971b0b9f049693",
-      "GK2Map/MapModule.cs": "8a6d2d7278307f4d",
+      "GK2Map/L10n.cs": "8134816679b09ba2",
+      "GK2Map/MapModule.cs": "b7dae4759cafa27a",
       "GK2Map/MapZoom.cs": "52ec3855c9d322d5",
       "GK2Map/Orders.cs": "e8368032028c75cc",
       "GK2Map/Outline.cs": "232b01b4333ea851",
       "GK2Map/PlaceInspect.cs": "d0d83306174d0ecb",
       "GK2Map/PlaceView.cs": "49244608db2db5eb",
       "GK2Map/Places.cs": "ee5418952960f700",
-      "GK2Map/Plugin.cs": "ccd930910fbb5550",
+      "GK2Map/Plugin.cs": "7add8d6e52eeb6ec",
       "GK2Map/TerrainMap.cs": "900ee922d691a2a3",
       "GK2Map/ZoneInfo.cs": "1a9b89e6b50720ae",
       "clips.txt": "8db060cad52df470",
@@ -181,20 +181,20 @@
       "tools/snippet/DemoKit.cs": "26d68e222f910497",
       "tools/snippet/Slots.cs": "60719f4e37c234dd"
     },
-    "game": "1.012.7",
+    "game": "1.014.5",
     "media": {
-      "webm": "3ea9c9343155ea7b",
-      "webp": "f633524cc8063283"
+      "webm": "c1e8582be322a01a",
+      "webp": "6d65e4d605bd782a"
     }
   },
   "Quests": {
-    "date": "2026-11-19",
+    "date": "2026-12-28",
     "files": {
-      "GK2Hud/Names.cs": "a0a81bc037c836b2",
-      "GK2Hud/Quests/QuestContent.cs": "5eb0fa2fc07c5373",
-      "GK2Hud/Quests/QuestL10n.cs": "6a64edee9a8dd8af",
+      "GK2Hud/Names.cs": "cefc2dbcfb4e5347",
+      "GK2Hud/Quests/QuestContent.cs": "8c6ebcd797beb174",
+      "GK2Hud/Quests/QuestL10n.cs": "15b9d3a7875bd550",
       "GK2Hud/Quests/QuestModel.cs": "5740df22a9aa2e44",
-      "GK2Hud/Quests/QuestTreeFeature.cs": "0c00e38e24d01b69",
+      "GK2Hud/Quests/QuestTreeFeature.cs": "387011033418ff44",
       "clips.txt": "1acce923c2e82d82",
       "docs/cenarios/carregar-slot.cs": "0a7f164ef97a753d",
       "docs/cenarios/demo-quests.cs": "acc1d8f616f7aa95",
@@ -202,40 +202,40 @@
       "tools/snippet/DemoKit.cs": "26d68e222f910497",
       "tools/snippet/Slots.cs": "60719f4e37c234dd"
     },
-    "game": "1.012.7",
+    "game": "1.014.5",
     "media": {
-      "webm": "5d8fe90d7ef907e7",
-      "webp": "1e2f33d6c401dcd0"
+      "webm": "3cf47d4e6721e7fa",
+      "webp": "c3b8d7b57f33b8b7"
     }
   },
   "Refund": {
-    "date": "2026-11-15",
+    "date": "2026-12-28",
     "files": {
-      "GK2ZombieRefund/Plugin.cs": "850cc6ef7ec716ed",
-      "GK2ZombieRefund/RefundModule.cs": "d6c6915877587bb0",
+      "GK2ZombieRefund/Plugin.cs": "9ddc4569ca668eeb",
+      "GK2ZombieRefund/RefundModule.cs": "e9c527459798c9eb",
       "clips.txt": "2f5c55a17c2673ed",
-      "docs/cenarios/demo-refund.cs": "9ba0154267a4180e",
+      "docs/cenarios/demo-refund.cs": "05a59653fb70e79b",
       "docs/cenarios/fechar-janelas.cs": "6c62576d3fdc5a08",
       "docs/cenarios/hud-exterior-dia.cs": "df5f04f4e9866a77",
       "tools/snippet/DemoKit.cs": "26d68e222f910497",
       "tools/snippet/Slots.cs": "60719f4e37c234dd"
     },
-    "game": "1.012.7",
+    "game": "1.014.5",
     "media": {
-      "webm": "b5e2e3837788ee65",
-      "webp": "0d0fc5095fd5bd6a"
+      "webm": "52278cd89576da23",
+      "webp": "119b89ca5bfdc25b"
     }
   },
   "SaveLoad": {
-    "date": "2026-11-15",
+    "date": "2026-12-28",
     "files": {
       "GK2Saves/History.cs": "4e207bb4e2459574",
-      "GK2Saves/L10n.cs": "38a40b3a607a0a08",
+      "GK2Saves/L10n.cs": "5c9b5fac0aae7ed0",
       "GK2Saves/Patches.cs": "afd0c86d00d94fac",
       "GK2Saves/PauseButtons.cs": "c1cbe9e1415e8a76",
-      "GK2Saves/Plugin.cs": "35760b56af53ec51",
+      "GK2Saves/Plugin.cs": "828f43709aaf016c",
       "GK2Saves/SaveGuard.cs": "ae2d7ad82e69ed9c",
-      "GK2Saves/SavesModule.cs": "9c35f58d2e3b5fdf",
+      "GK2Saves/SavesModule.cs": "d5cb1e9aab060c29",
       "clips.txt": "7901320202823e2a",
       "docs/cenarios/demo-saves.cs": "3023bd72d772edaf",
       "docs/cenarios/fechar-janelas.cs": "6c62576d3fdc5a08",
@@ -244,49 +244,51 @@
       "tools/snippet/DemoKit.cs": "26d68e222f910497",
       "tools/snippet/Slots.cs": "60719f4e37c234dd"
     },
-    "game": "1.012.7",
+    "game": "1.014.5",
     "media": {
-      "webm": "975b2894621d2f76",
-      "webp": "d4edfd1565a5251a"
+      "webm": "707af4fc36505290",
+      "webp": "51c1977cc99232cf"
     }
   },
   "Tooltips": {
-    "date": "2026-11-19",
+    "date": "2026-12-28",
     "files": {
-      "GK2Hud/Names.cs": "a0a81bc037c836b2",
+      "GK2Hud/Names.cs": "cefc2dbcfb4e5347",
       "GK2Hud/Tooltips/Index.cs": "ae6023f2f3feab12",
-      "GK2Hud/Tooltips/L10n.cs": "d601b0f3961f248e",
+      "GK2Hud/Tooltips/L10n.cs": "26c2f7cf28f7775d",
       "GK2Hud/Tooltips/LeakSweeper.cs": "428160ea9cc62563",
       "GK2Hud/Tooltips/Links.cs": "1f20e8183a34a8f9",
       "GK2Hud/Tooltips/PinKeyControl.cs": "dbe1a9950be34e5b",
       "GK2Hud/Tooltips/PinStack.cs": "3b7710a6f7b0e1a2",
       "GK2Hud/Tooltips/TipPatch.cs": "cea59683dcd7d9d8",
       "GK2Hud/Tooltips/TipWidgets.cs": "6851fd57eacb8566",
-      "GK2Hud/Tooltips/TooltipContent.cs": "eb1cf793a5e13057",
-      "GK2Hud/Tooltips/TooltipContext.cs": "69eda75c1e7f576a",
+      "GK2Hud/Tooltips/TooltipContent.cs": "60113a761dbd040b",
+      "GK2Hud/Tooltips/TooltipContext.cs": "123b43f5bbe96342",
       "GK2Hud/Tooltips/TooltipFeature.cs": "8f0dbf9c6681b17d",
-      "clips.txt": "06831bc759faf56e",
+      "clips.txt": "7f9d971abec12973",
       "docs/cenarios/demo-tooltips.cs": "03a834ce2783cb0a",
       "docs/cenarios/fechar-janelas.cs": "6c62576d3fdc5a08",
       "docs/cenarios/hud-exterior-dia.cs": "df5f04f4e9866a77",
       "tools/snippet/DemoKit.cs": "26d68e222f910497",
-      "tools/snippet/Slots.cs": "60719f4e37c234dd"
+      "tools/snippet/Slots.cs": "60719f4e37c234dd",
+      "tools/update/preparar.cs": "2dfbb869f096744e"
     },
-    "game": "1.012.7",
+    "game": "1.014.5",
     "media": {
-      "webm": "b55b61eabc4e6d69",
-      "webp": "e98b05e0d956f61c"
+      "webm": "4a66d98a29a889fa",
+      "webp": "a3cb48019cadd6e1"
     }
   },
   "Wheel": {
-    "date": "2026-11-19",
+    "date": "2026-12-28",
     "files": {
       "GK2Hud/Calendar/CalendarModel.cs": "940e7b11b43b47ab",
-      "GK2Hud/Calendar/CalendarTooltip.cs": "804f3d2fe2db66f7",
+      "GK2Hud/Calendar/CalendarTooltip.cs": "c47aa3bdb0357f56",
       "GK2Hud/Calendar/WeekStrip.cs": "c869f329490f2751",
       "GK2Hud/Calendar/WheelFeature.cs": "09398e529328cbde",
-      "GK2Hud/Names.cs": "a0a81bc037c836b2",
-      "clips.txt": "cf446ed8dce2b319",
+      "GK2Hud/Names.cs": "cefc2dbcfb4e5347",
+      "clips.txt": "07e6a61a48e745ac",
+      "docs/cenarios/alquimia-mesa.cs": "46c05463de76f7a0",
       "docs/cenarios/carregar-slot.cs": "0a7f164ef97a753d",
       "docs/cenarios/demo-calendar.cs": "0cc9f52afb12d0a1",
       "docs/cenarios/fechar-janelas.cs": "6c62576d3fdc5a08",
@@ -294,21 +296,22 @@
       "tools/snippet/DemoKit.cs": "26d68e222f910497",
       "tools/snippet/Slots.cs": "60719f4e37c234dd"
     },
-    "game": "1.012.7",
+    "game": "1.014.5",
     "media": {
-      "webm": "17b238616bf3a35d",
-      "webp": "c26b44109376a84a"
+      "webm": "ab64dab941b2d0b2",
+      "webp": "14c2bbfbe3a44882"
     }
   },
   "WheelCarousel": {
-    "date": "2026-11-19",
+    "date": "2026-12-28",
     "files": {
       "GK2Hud/Calendar/CalendarModel.cs": "940e7b11b43b47ab",
-      "GK2Hud/Calendar/CalendarTooltip.cs": "804f3d2fe2db66f7",
+      "GK2Hud/Calendar/CalendarTooltip.cs": "c47aa3bdb0357f56",
       "GK2Hud/Calendar/WeekStrip.cs": "c869f329490f2751",
       "GK2Hud/Calendar/WheelFeature.cs": "09398e529328cbde",
-      "GK2Hud/Names.cs": "a0a81bc037c836b2",
-      "clips.txt": "8a5f07a25f1571bb",
+      "GK2Hud/Names.cs": "cefc2dbcfb4e5347",
+      "clips.txt": "8d48b0932391c0b5",
+      "docs/cenarios/alquimia-mesa.cs": "46c05463de76f7a0",
       "docs/cenarios/carregar-slot.cs": "0a7f164ef97a753d",
       "docs/cenarios/demo-carousel.cs": "efeab3bcfd56e36a",
       "docs/cenarios/fechar-janelas.cs": "6c62576d3fdc5a08",
@@ -316,10 +319,10 @@
       "tools/snippet/DemoKit.cs": "26d68e222f910497",
       "tools/snippet/Slots.cs": "60719f4e37c234dd"
     },
-    "game": "1.012.7",
+    "game": "1.014.5",
     "media": {
-      "webm": "cbc92f243bbe3927",
-      "webp": "1942d5bf8c798a8e"
+      "webm": "c342a844bdfa6c9b",
+      "webp": "b9c4e2ca6245143c"
     }
   },
   "WheelSpin": {
@@ -340,11 +343,11 @@
     }
   },
   "World": {
-    "date": "2026-11-19",
+    "date": "2026-12-28",
     "files": {
-      "GK2Hud/Names.cs": "a0a81bc037c836b2",
-      "GK2Hud/Tooltips/TooltipContent.cs": "eb1cf793a5e13057",
-      "GK2Hud/World/WorldContent.cs": "38a8a7018c1bc35c",
+      "GK2Hud/Names.cs": "cefc2dbcfb4e5347",
+      "GK2Hud/Tooltips/TooltipContent.cs": "60113a761dbd040b",
+      "GK2Hud/World/WorldContent.cs": "78b795147f040763",
       "GK2Hud/World/WorldHoverFeature.cs": "2ff64be1b5490be4",
       "GK2Hud/World/WorldProcesses.cs": "6d5954ff69db59f7",
       "GK2Hud/World/WorldTargets.cs": "e312b1746842b610",
@@ -355,10 +358,10 @@
       "tools/snippet/DemoKit.cs": "26d68e222f910497",
       "tools/snippet/Slots.cs": "60719f4e37c234dd"
     },
-    "game": "1.012.7",
+    "game": "1.014.5",
     "media": {
-      "webm": "1ff3d8a15b64ed44",
-      "webp": "bd4c1cfb9554fe9c"
+      "webm": "b09d466e820654f3",
+      "webp": "1892aac658b96658"
     }
   }
 }
