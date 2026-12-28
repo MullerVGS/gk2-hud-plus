@@ -51,7 +51,7 @@ namespace GK2Hud.Quests
                 list.Add(new UITooltipSeparatorWidgetData());
                 list.Add(Text(QuestL10n.T("earlier"), s.SmallSelected, TextAlignmentOptions.Center));
                 foreach (string l in lines.Take(MaxEarlier)) list.Add(Text(l, s.Small, TextAlignmentOptions.Center));
-                if (lines.Count > MaxEarlier) list.Add(Text(QuestL10n.T("more", lines.Count - MaxEarlier), s.Small, TextAlignmentOptions.Center));
+                if (lines.Count > MaxEarlier) list.Add(Text(QuestL10n.N("more", lines.Count - MaxEarlier), s.Small, TextAlignmentOptions.Center));
             }
             if (hint && npc != null)
             {
@@ -103,7 +103,7 @@ namespace GK2Hud.Quests
             {
                 list.Add(new UITooltipSeparatorWidgetData());
                 list.Add(Text(QuestL10n.T("how"), s.SmallSelected, TextAlignmentOptions.Center));
-                if (story.Count > MaxStory) list.Add(Text(QuestL10n.T("more", story.Count - MaxStory), s.Small, TextAlignmentOptions.Center));
+                if (story.Count > MaxStory) list.Add(Text(QuestL10n.N("more", story.Count - MaxStory), s.Small, TextAlignmentOptions.Center));
                 foreach (string l in story.Skip(System.Math.Max(0, story.Count - MaxStory))) list.Add(Text(l, s.Small, TextAlignmentOptions.Center));
             }
             list.Add(new UITooltipSeparatorWidgetData());
@@ -164,7 +164,7 @@ namespace GK2Hud.Quests
                 list.Add(new UITooltipSeparatorWidgetData());
                 list.Add(Text(QuestL10n.T("notes"), s.SmallSelected, TextAlignmentOptions.Center));
                 foreach (string n in notes.Take(MaxNotes)) list.Add(Text(n, s.Small, TextAlignmentOptions.Center));
-                if (notes.Count > MaxNotes) list.Add(Text(QuestL10n.T("more", notes.Count - MaxNotes), s.Small, TextAlignmentOptions.Center));
+                if (notes.Count > MaxNotes) list.Add(Text(QuestL10n.N("more", notes.Count - MaxNotes), s.Small, TextAlignmentOptions.Center));
             }
             Names.Scrub(list);
             return list;

@@ -11,21 +11,6 @@ using UnityEngine;
 
 namespace GK2Shared
 {
-    /// <summary>Texto curto em inglês e português (o resto dos idiomas cai no inglês).</summary>
-    internal readonly struct Loc
-    {
-        public readonly string En, Pt;
-
-        public Loc(string en, string pt)
-        {
-            En = en;
-            Pt = pt;
-        }
-
-        public string Current => LazyBearTechnology.LLBase.CurrentLang != null
-            && LazyBearTechnology.LLBase.CurrentLang.StartsWith("pt", StringComparison.OrdinalIgnoreCase) ? Pt : En;
-    }
-
     /// <summary>
     /// Uma funcionalidade que o jogador liga e desliga. <see cref="Part"/> é a parte do <see cref="ModGuard"/> que roda
     /// quando ela está ligada; uma opção (<see cref="Part"/> nulo) é um ajuste booleano de outra funcionalidade
@@ -34,7 +19,9 @@ namespace GK2Shared
     internal sealed class FeatureInfo
     {
         public string Id, Module, Category;
-        public Loc Name, Description;
+        /// <summary>Nome e descrição no menu: <c>feature.&lt;Id&gt;.name</c> e <c>.desc</c> em lang/.</summary>
+        public string Name => Lang.T("feature." + Id + ".name");
+        public string Description => Lang.T("feature." + Id + ".desc");
         /// <summary>Muda o estado do jogo (save, pontos...): começa desligada no pacote completo.</summary>
         public bool Gameplay;
         public ConfigEntry<bool> Toggle;
@@ -103,35 +90,35 @@ namespace GK2Shared
         /// Registra uma funcionalidade com toggle em [<paramref name="section"/>] <paramref name="key"/>. Ela inicia em
         /// <see cref="Start"/> se o toggle estiver ligado.
         /// </summary>
-        public FeatureInfo Feature<T>(string id, string category, string section, string key, Loc name, Loc description,
+        public FeatureInfo Feature<T>(string id, string category, string section, string key,
             Func<Harmony, T> create, Action<T> update = null, Action<T> dispose = null, bool gameplay = false,
             FeatureInfo parent = null, params ConfigEntryBase[] options) where T : class
         {
-            var f = Register(id, category, section, key, name, description, gameplay ? !Bundle : true, gameplay, parent);
-            f.Part = Guard.Define(id, name.En.ToLowerInvariant(), name.Pt.ToLowerInvariant(), create, update, dispose);
+            var f = Register(id, category, section, key, gameplay ? !Bundle : true, gameplay, parent);
+            f.Part = Guard.Define(id, () => f.Name, create, update, dispose);
             f.Options.AddRange(options);
             return f;
         }
 
         /// <summary>Ajuste booleano de uma funcionalidade (ou de outra opção), mostrado no menu abaixo dela só quando ela está
         /// ligada; mudar reinicia a funcionalidade dona.</summary>
-        public FeatureInfo Option(FeatureInfo parent, string id, string section, string key, bool on, Loc name, Loc description)
+        public FeatureInfo Option(FeatureInfo parent, string id, string section, string key, bool on)
         {
-            var f = Register(id, parent.Category, section, key, name, description, on, parent.Gameplay, parent);
+            var f = Register(id, parent.Category, section, key, on, parent.Gameplay, parent);
             FeatureInfo owner = parent;
             while (owner.IsOption && owner.Parent != null) owner = owner.Parent;   // opção de opção reinicia a funcionalidade dona
             owner.Options.Add(f.Toggle);
             return f;
         }
 
-        private FeatureInfo Register(string id, string category, string section, string key, Loc name, Loc description,
+        private FeatureInfo Register(string id, string category, string section, string key,
             bool on, bool gameplay, FeatureInfo parent)
         {
             if (features.Any(x => x.Id == id)) throw new ArgumentException("funcionalidade repetida: " + id);
             var f = new FeatureInfo
             {
-                Id = id, Module = module, Category = category, Name = name, Description = description, Gameplay = gameplay,
-                Parent = parent, Toggle = Config.Bind(section, key, on, description.En),
+                Id = id, Module = module, Category = category, Gameplay = gameplay,
+                Parent = parent, Toggle = Config.Bind(section, key, on, Lang.InEnglish("feature." + id + ".desc")),
             };
             features.Add(f);
             return f;

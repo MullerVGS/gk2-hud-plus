@@ -168,6 +168,7 @@ namespace GK2Hud.Calendar
                 HudModule.Log.LogWarning("calendário: recursos nativos não encontrados: " + string.Join(", ", miss));
                 return false;
             }
+            styles[WordTimer] = TextStyles.ForWords(styles["tiny_font-effects_timer"]);
             return true;
         }
 
@@ -215,7 +216,7 @@ namespace GK2Hud.Calendar
                 Hover h = arrow.gameObject.AddComponent<Hover>();
                 h.OnClick = () => StepDays(arrow == arrowLeft ? -1 : 1);
             }
-            rangeText = Label(root.transform, "Range", "tiny_font-effects_timer", X0 + 16, RangeY, stripW - 32, TextAlignmentOptions.Center, false);
+            rangeText = Label(root.transform, "Range", WordTimer, X0 + 16, LL.IsCurrentLangAsian ? RangeY - 3 : RangeY, stripW - 32, TextAlignmentOptions.Center, false);
 
             var d = new GameObject("Day", typeof(RectTransform));
             d.transform.SetParent(root.transform, false);
@@ -319,6 +320,9 @@ namespace GK2Hud.Calendar
             img.raycastTarget = false;
             return img;
         }
+
+        /// <summary>O amarelo dos contadores, com a fonte do idioma (ver <see cref="TextStyles"/>).</summary>
+        private const string WordTimer = "tiny_font-effects_timer-words";
 
         private TMP_Text Label(Transform parent, string name, string style, int x, int y, int w, TextAlignmentOptions align, bool wrap)
         {
@@ -674,7 +678,7 @@ namespace GK2Hud.Calendar
             TMP_Text name = Label(c, "Name", "small_font_bold-effects_header", 0, 12, ColW, TextAlignmentOptions.Center, false);
             name.text = CalendarL10n.T("before_short");
             if (j == null || !j.Active) return;
-            TMP_Text sub = Label(c, "Since", "tiny_font-effects_timer", 4, 30, ColW - 8, TextAlignmentOptions.Center, true);
+            TMP_Text sub = Label(c, "Since", WordTimer, 4, 30, ColW - 8, TextAlignmentOptions.Center, true);
             sub.text = CalendarL10n.T("j_before", j.StartDay);
             Dictionary<string, int> counts = j.BaselineCounts();
             if (counts.TryGetValue(JournalKinds.Quest, out int q) && q > 0)
@@ -897,7 +901,7 @@ namespace GK2Hud.Calendar
                 else
                 {
                     int off = selected - today;
-                    string rel = off >= 0 ? CalendarL10n.Relative(off) : off == -1 ? CalendarL10n.T("yesterday") : CalendarL10n.T("days_ago", -off);
+                    string rel = off >= 0 ? CalendarL10n.Relative(off) : off == -1 ? CalendarL10n.T("yesterday") : CalendarL10n.N("days_ago", -off);
                     string full = CalendarTooltip.DayIcon(selected) + " " + Hud.HudL10n.Day(CalendarModel.DayIdOf(selected)) + " · " + rel + " · " + CalendarL10n.T("day_n", selected);
                     // O cabeçalho tem a largura de um terço da página: se não cabe entre os enfeites, tira o nome do dia da semana (o ícone fica).
                     if (leftHeader.GetPreferredValues(full).x > leftW - 52)   // 22 px de enfeite de cada lado + folga
@@ -974,7 +978,7 @@ namespace GK2Hud.Calendar
                 }
                 TMP_Text name = Label(go.transform, "Name", past ? "small_font-no_effects" : "small_font_bold-effects_header", textX, 0, textW, TextAlignmentOptions.Left, false);
                 name.text = o.Def.Title;
-                TMP_Text when = Label(go.transform, "When", "tiny_font-effects_timer", textX, 18, textW, TextAlignmentOptions.Left, false);
+                TMP_Text when = Label(go.transform, "When", WordTimer, textX, 18, textW, TextAlignmentOptions.Left, false);
                 int h = 34;
                 var parts = new List<string>();
                 string desc = o.Def.Description;
@@ -1077,7 +1081,7 @@ namespace GK2Hud.Calendar
             name.text = line.Name;
             int nh = Mathf.Max(18, TextHeight(name, nameW));
             name.rectTransform.sizeDelta = new Vector2(nameW, nh);
-            TMP_Text kind = Label(go.transform, "Kind", "tiny_font-effects_timer", inner - KindW, 2, KindW, TextAlignmentOptions.TopRight, false);
+            TMP_Text kind = Label(go.transform, "Kind", WordTimer, inner - KindW, 2, KindW, TextAlignmentOptions.TopRight, false);
             kind.text = JournalView.KindLabel(line.Kind) + " · " + (line.Approx ? "~" : "") + CalendarModel.Clock(line.Tod);
             int h = nh;
             string desc = DescOf(line);

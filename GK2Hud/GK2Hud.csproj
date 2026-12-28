@@ -4,6 +4,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Shared/ModGuard.cs" Link="Shared/ModGuard.cs" />
+    <Compile Include="../Shared/Lang.cs" Link="Shared/Lang.cs" />
+    <EmbeddedResource Include="../lang/*.json" Exclude="../lang/_*.json" LogicalName="lang.%(Filename).json" />
     <Compile Include="../Shared/ModHost.cs" Link="Shared/ModHost.cs" />
     <Compile Include="../Shared/HudPlusId.cs" Link="Shared/HudPlusId.cs" />
     <Compile Include="../Shared/FrameBudget.cs" Link="Shared/FrameBudget.cs" />

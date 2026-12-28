@@ -345,7 +345,7 @@ namespace GK2Hud.World
                 float per = ZombieSecondsPerTick(zombie, w, el);
                 time = per > 0f ? Time(s, (total - done) * per, approx: true) : null;
             }
-            else state = L10n.T("w_needs_you", Num(s, (total - done).ToString()));
+            else state = L10n.N("w_needs_you", total - done, Num(s, (total - done).ToString()));
 
             // Bloqueio: CraftStatus ≠ OK traduzido. No hover ele toma o lugar do estado (é o que o jogador precisa saber).
             CraftStatus cs = el.CraftStatus;

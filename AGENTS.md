@@ -62,8 +62,8 @@ Pacote público (`GK2HudPlus/`, `mullervgs.gk2.hudplus`, nome `GK2 HUD+`): os mo
   `RefundModule`, `CraftingModule`) e registra as funcionalidades num `ModHost` (`Shared/ModHost.cs`). O `Plugin.cs` de cada pasta é só o
   ponto de entrada do mod avulso (`[BepInIncompatibility(HudPlusId.Guid)]`: com o HUD+ instalado, o BepInEx ignora o
   avulso). O `GK2HudPlus.csproj` compila as cinco pastas inteiras menos esses `Plugin.cs`.
-- **Funcionalidade** = `host.Feature(id, categoria, seção, chave, nome, descrição, create, update, dispose, gameplay,
-  options)`: toggle em `[seção] chave`, nome e descrição em en/pt (`Loc`) para o menu, e a parte do ModGuard que roda
+- **Funcionalidade** = `host.Feature(id, categoria, seção, chave, create, update, dispose, gameplay,
+  options)`: toggle em `[seção] chave`, nome e descrição de `lang/` (`feature.<id>.name|desc`) para o menu, e a parte do ModGuard que roda
   quando ligada. **Opção** = `host.Option(pai, ...)`: booleano mostrado abaixo da funcionalidade; mudar uma opção (ou
   qualquer ajuste em `options`) reinicia a funcionalidade. Ids únicos no pacote inteiro.
 - **Em tempo de execução**: mudar o toggle (menu, cenário ou o `.cfg` salvo no disco, relido a cada 1 s) liga ou
@@ -134,6 +134,27 @@ Pacote público (`GK2HudPlus/`, `mullervgs.gk2.hudplus`, nome `GK2 HUD+`): os mo
 - Cenários: `hudplus-funcionalidades.cs` (`listar`; `ligar`/`desligar` com `IDS`; `ciclo` desliga e religa cada uma e
   confere os patches), `hudplus-menu.cs` (`abrir` pelo botão da pausa, `trocar` ID, `hover` ID, `rolar` POS,
   `fechar`), `settings.cs`, `mods-nativo.cs`, `guard-desligar.cs` (MOD = GUID do HUD+, PARTE = id da funcionalidade).
+
+## Idiomas (`lang/`)
+
+O mod fala os idiomas do jogo e tem de soar como ele. `lang/<id>.json` (o id do jogo: `en`, `pt-br`, `zh_cn`...) é embutido em
+cada DLL; `Shared/Lang.cs` escolhe por `LLBase.CurrentLang` e cai no inglês. O inglês é a fonte.
+
+- **No código**: nenhum texto visível fora de `lang/`. `L10n.T("chave")` (cada pasta tem o seu grupo: `tooltip.*`,
+  `calendar.*`...); texto com número que muda a palavra usa `N("chave", n)` e formas do CLDR (`one/few/many/other`). Nome e
+  descrição de funcionalidade saem do id: `feature.<Id>.name|desc`. Nunca `ToLower` num texto (quebra o alemão) nem frase
+  montada de pedaços. Rótulo + `": "` e listas com `", "` ficam no código: o jogo faz igual em todos os idiomas.
+- **Chinês e japonês**: o jogo põe cada palavra em `<nobr>` com U+200B entre elas, para a linha só quebrar ali. Em `lang/` isso é
+  um `|` entre palavras; o `Lang.cs` converte.
+- **Textos oficiais**: `gk2 lang textos` lê os 11 idiomas dos arquivos do jogo, sem abri-lo (`decomp/textos/`, fora do git).
+  `gk2 lang termo <id> <regex>` mostra como o jogo traduz um termo: é a autoridade para nomes e tom.
+- **Texto novo**: `en.json`, nota em `_context.json` se não for óbvio, traduzir em todos os idiomas, `gk2 lang travar <id>`.
+- **Tradução de um idioma**: um especialista por língua em cada rodada: tradução (com `gk2 lang folha <id>` e o glossário tirado
+  dos textos oficiais), revisão independente, revisão final de um modelo mais forte, que decide as divergências.
+- **Barreira** (`gk2 lang check`, também dentro do `gk2 check`): chave faltando ou sobrando, `{0}` diferente, plural incompleto,
+  tradução de um inglês que mudou depois (`_lock.json`) e caractere fora da fonte do
+  jogo (as fontes zh/ja/ko só trazem parte dos caracteres: 桦, 杉 não existem). No green,
+  `idioma-textos.cs` mede glifos e larguras de todos os idiomas e `gk2hud-idioma.cs` troca o idioma para os prints.
 
 ## Steam Workshop
 
@@ -457,8 +478,8 @@ Como construir:
 - Reusar a UI do jogo: widgets e janelas do LazyUI (`LazyWidgetBase`, `LazyWindow<>`), o `UITooltip` nativo
   (`UITooltipTextWidgetData`, estilos `headerTextStyle`, `descriptionTextStyle`...), sprites do
   `EasySpritesCollection`. Clonar um prefab/widget nativo parecido é melhor que montar do zero.
-- Textos do jogo via `LLBase.L(id)`. Texto próprio do mod segue o idioma atual (`LLBase.CurrentLang`), com pelo
-  menos `en` e `pt-br`. O idioma de referência nos testes é o inglês.
+- Textos do jogo via `LLBase.L(id)`. Texto próprio do mod vem de `lang/`, em todos os idiomas do jogo (ver
+  "Idiomas"). O idioma de referência nos testes é o inglês.
 
 Julgamento do print (escrever no relatório, item por item): fonte e estilo iguais aos nativos; grade de 2 px;
 moldura/9-slice sem borrão nem esticado; paleta da referência; espaçamentos iguais aos de telas parecidas;

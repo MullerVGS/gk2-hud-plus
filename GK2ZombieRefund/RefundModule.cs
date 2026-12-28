@@ -36,8 +36,6 @@ namespace GK2ZombieRefund
             Log = host.Log;
             host.Module("zombierefund", null, () => { if (Instance == this) Instance = null; });
             host.Feature("Refund", "gameplay", "ZombieRefund", "Enabled",
-                new Loc("Zombie perk refund", "Devolver perk de zumbi"),
-                new Loc("Right-click a bought zombie perk to get its points back.", "Clique direito num perk de zumbi comprado para ter os pontos de volta."),
                 h =>
                 {
                     h.Patch(AccessTools.Method(typeof(TalentLevelUpWidget), nameof(TalentLevelUpWidget.Redraw)),
@@ -196,25 +194,12 @@ namespace GK2ZombieRefund
         }
     }
 
+    /// <summary>Textos próprios do mod (<c>refund.*</c> em lang/).</summary>
     internal static class L10n
     {
-        private static readonly Dictionary<string, string> En = new Dictionary<string, string>
-        {
-            ["hint"] = "Right-click: refund ({0})",
-            ["ask"] = "Refund this perk?\n{0} and 1 {1} back.",
-        };
+        private static readonly LangGroup Group = new LangGroup("refund");
 
-        private static readonly Dictionary<string, string> Pt = new Dictionary<string, string>
-        {
-            ["hint"] = "Clique direito: devolver ({0})",
-            ["ask"] = "Devolver este perk?\nVoltam {0} e 1 {1}.",
-        };
-
-        public static string T(string key, params object[] args)
-        {
-            Dictionary<string, string> t = LLBase.CurrentLang.StartsWith("pt") ? Pt : En;
-            return string.Format(t.TryGetValue(key, out string s) ? s : En[key], args);
-        }
+        public static string T(string key, params object[] args) => Group.T(key, args);
     }
 
     /// <summary>Clique direito no nó comprado.</summary>

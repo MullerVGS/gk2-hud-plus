@@ -89,7 +89,7 @@ namespace GK2Hud.Calendar
             int today = (int)Math.Floor(now);
             bool past = CalendarModel.State(o, now) == OccState.Past;
             int off = o.Day - today;
-            string rel = off >= 0 ? CalendarL10n.Relative(off) : off == -1 ? CalendarL10n.T("yesterday") : CalendarL10n.T("days_ago", -off);
+            string rel = off >= 0 ? CalendarL10n.Relative(off) : off == -1 ? CalendarL10n.T("yesterday") : CalendarL10n.N("days_ago", -off);
             var list = new List<LazyWidgetDataBase>
             {
                 Text(o.Def.Title, s.Header, TextAlignmentOptions.Center),
@@ -183,11 +183,11 @@ namespace GK2Hud.Calendar
             DonkeyTrip t = CalendarModel.Donkey();
             if (t.Locked) return CalendarL10n.T("donkey_locked");
             bool next = CalendarModel.IsNextRun(o);
-            if (!next) return t.Busy ? null : CalendarL10n.T(t.MaxCount > 1 ? "donkey_up_to" : "donkey_one", t.MaxCount);
+            if (!next) return t.Busy ? null : t.MaxCount > 1 ? CalendarL10n.N("donkey_up_to", t.MaxCount) : CalendarL10n.T("donkey_one");
             if (t.Busy) return CalendarL10n.T("donkey_busy");
             if (t.Full) return CalendarL10n.T("donkey_full", t.Bodies, t.Capacity);
-            string line = CalendarL10n.T("donkey_chance", t.ChancePct, CalendarL10n.T(t.Count == 1 ? "corpse_1" : "corpse_n", t.Count));
-            if (t.Count < t.MaxCount) line += " " + CalendarL10n.T(t.Count == 1 ? "donkey_room_1" : "donkey_room_n", t.Count);
+            string line = CalendarL10n.T("donkey_chance", t.ChancePct, CalendarL10n.N("corpse", t.Count));
+            if (t.Count < t.MaxCount) line += " " + (t.Count == 1 ? CalendarL10n.T("donkey_room_1") : CalendarL10n.N("donkey_room", t.Count));
             return line;
         }
 
@@ -225,7 +225,8 @@ namespace GK2Hud.Calendar
             if (!known) return null;
             int pride = CalendarModel.NextDayOf("day_pride", today);
             if (pride == today) return CalendarL10n.T("reset_today");
-            return CalendarL10n.T("reset_in", "day_pride".FontIcon(), CalendarL10n.Relative(pride - today).ToLowerInvariant());
+            if (pride - today == 1) return CalendarL10n.T("reset_tomorrow", "day_pride".FontIcon());
+            return CalendarL10n.N("reset_in", pride - today, "day_pride".FontIcon(), pride - today);
         }
 
         public static string DayHeader(int absDay)

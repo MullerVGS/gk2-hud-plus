@@ -233,15 +233,15 @@ namespace GK2HudPlus.Menu
                 child.SetActive(false);
                 Destroy(child);
             }
-            windowTitle.text = MenuText.Title.Current;
-            liveHint.text = MenuText.Live.Current;
+            windowTitle.text = MenuText.Title;
+            liveHint.text = MenuText.Live;
             okButton.Draw(new UIDialogWindowData.ButtonData(Close, LLBase.L("btn_ok"), null, replaceForGamepad: true, GameKey.Select));
 
             List<FeatureInfo> top = host.Features.Where(f => !f.IsOption).ToList();
             foreach (string category in top.Select(f => f.Category).Distinct())
             {
                 Section(MenuText.Category(category));
-                if (category == "gameplay") Hint(Colorize(MenuText.GameplayHint.Current, WarningColor));
+                if (category == "gameplay") Hint(Colorize(MenuText.GameplayHint, WarningColor));
                 foreach (FeatureInfo f in top.Where(f => f.Category == category)) RowWithOptions(f);
             }
             LayoutRebuilder.ForceRebuildLayoutImmediate(listContent);
@@ -258,7 +258,7 @@ namespace GK2HudPlus.Menu
         {
             if (f == null) return;
             shown = f;
-            preview.Show(f, f.Failed ? Colorize(MenuText.Failed.Current, DisabledColor) : null);
+            preview.Show(f, f.Failed ? Colorize(MenuText.Failed, DisabledColor) : null);
         }
 
         protected override void OnFocusedItemChanged(GamepadNavigationItem item)
@@ -309,7 +309,7 @@ namespace GK2HudPlus.Menu
             var name = (TextMeshProUGUI)AccessTools.Field(typeof(UISwitchButton), "headerLabel").GetValue(sw);
             RectTransform nrt = name.rectTransform;
             nrt.offsetMin = new Vector2(nrt.offsetMin.x - ExtraLabel, nrt.offsetMin.y);
-            string label = f.Name.Current;
+            string label = f.Name;
             if (f.Failed) label = Colorize(label, DisabledColor);
             FeatureInfo feature = f;
             sw.Initialize(i => OnSwitch(feature, i == 1), new[] { LLBase.L("ui_off"), LLBase.L("ui_on") }, f.Toggle.Value ? 1 : 0,

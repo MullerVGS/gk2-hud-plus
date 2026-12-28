@@ -134,7 +134,7 @@ public static class Snippet
         {
             var tip = AccessTools.Field(typeof(UITooltip), "instance").GetValue(null) as UITooltip;
             Require(tip != null && tip.gameObject.activeInHierarchy, "hover não abriu o tooltip nativo");
-            string hint = LLBase.CurrentLang.StartsWith("pt", StringComparison.OrdinalIgnoreCase) ? "Clique direito: devolver" : "Right-click: refund";
+            string hint = ((string)AccessTools.Method(Chainloader.PluginInfos["mullervgs.gk2.hudplus"].Instance.GetType().Assembly.GetType("GK2Shared.Lang"), "TOrNull").Invoke(null, new object[] { "refund.hint" })).Split('{')[0];
             Require(tip.GetComponentsInChildren<TextMeshProUGUI>().Any(t => t.text.Contains(hint)), "tooltip sem dica de devolução");
         }
         if (answer && marker != null) Object.Destroy(marker.gameObject);

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using GK2Shared;
 using LazyBearTechnology;
 
 namespace GK2Hud
@@ -18,11 +19,15 @@ namespace GK2Hud
         /// <summary>Texto que é um id de dev: só minúsculas/dígitos/_/:, com _ ou :, sem espaço. Sem letra não é id (um relógio "8:56").</summary>
         public static bool IsDevId(string s) => !string.IsNullOrEmpty(s) && DevLike.IsMatch(s) && (s.IndexOf('_') >= 0 || s.IndexOf(':') >= 0) && s.Any(char.IsLetter);
 
+        /// <summary>Ícone que a tradução do jogo deixou por converter: o chinês traz "（*day_gluttony*）" com parênteses largos.</summary>
+        private static readonly Regex RawIcon = new Regex(@"[(（]\*([a-z0-9_\-]+)\*[)）]");
+
         /// <summary>Texto do jogo para a chave, ou null quando não existe (chave devolvida, alias quebrado, vazio).</summary>
         public static string Text(string key)
         {
             if (string.IsNullOrEmpty(key)) return null;
             string t = LLBase.L(key);
+            if (t != null && t.IndexOf('*') >= 0) t = RawIcon.Replace(t, "<sprite name=\"$1\">");
             return string.IsNullOrEmpty(t) || t == key || IsDevId(t) ? null : t;
         }
 
@@ -101,98 +106,9 @@ namespace GK2Hud
             return buildingByWgo.TryGetValue(wgoId, out string b) ? Text(b) : null;
         }
 
-        private static bool Glossary(string key, out string text)
-        {
-            Dictionary<string, string> table = LLBase.CurrentLang == "pt-br" ? PtBr : En;
-            return table.TryGetValue(key, out text) || En.TryGetValue(key, out text);
-        }
+        private static readonly LangGroup Species = new LangGroup("names");
 
-        private static readonly Dictionary<string, string> En = new Dictionary<string, string>
-        {
-            ["tree"] = "Tree",
-            ["tree_linden"] = "Linden tree",
-            ["tree_fir"] = "Fir tree",
-            ["tree_birch"] = "Birch tree",
-            ["tree_pine"] = "Pine tree",
-            ["tree_apple"] = "Apple tree",
-            ["tree_dead"] = "Dead tree",
-            ["tree_driftwood"] = "Driftwood",
-            ["tree_creepy"] = "Creepy tree",
-            ["tree_young"] = "Young tree",
-            ["tree_common"] = "Tree",
-            ["common_tree"] = "Tree",
-            ["big_tree"] = "Big tree",
-            ["stump"] = "Stump",
-            ["stump_linden"] = "Linden stump",
-            ["stump_fir"] = "Fir stump",
-            ["stump_birch"] = "Birch stump",
-            ["bush"] = "Bush",
-            ["bush_ordinary"] = "Bush",
-            ["bush_dry"] = "Dry bush",
-            ["bush_dry_ivy"] = "Dry ivy",
-            ["bush_rhodod"] = "Rhododendron",
-            ["bush_blueberry"] = "Blueberry bush",
-            ["bush_ashberry"] = "Ashberry bush",
-            ["bush_barberry"] = "Barberry bush",
-            ["common_stones"] = "Rocks",
-            ["common_ores"] = "Ore vein",
-            ["copper_vein"] = "Copper vein",
-            ["broken_barrel"] = "Broken barrel",
-            ["broken_trash"] = "Rubble",
-            ["broken_shelf"] = "Broken shelf",
-            ["pot_trash"] = "Broken pots",
-            ["crates_small"] = "Crates",
-            ["crates_big"] = "Crates",
-            ["fishing"] = "Fishing spot",
-            ["fishing_place"] = "Fishing spot",
-            ["mushroom"] = "Mushroom",
-            ["loot_bag"] = "Loot bag",
-            ["looters_chest"] = "Looters' chest",
-            ["looters_chestbooks"] = "Looters' chest",
-        };
-
-        private static readonly Dictionary<string, string> PtBr = new Dictionary<string, string>
-        {
-            ["tree"] = "Árvore",
-            ["tree_linden"] = "Tília",
-            ["tree_fir"] = "Abeto",
-            ["tree_birch"] = "Bétula",
-            ["tree_pine"] = "Pinheiro",
-            ["tree_apple"] = "Macieira",
-            ["tree_dead"] = "Árvore morta",
-            ["tree_driftwood"] = "Madeira à deriva",
-            ["tree_creepy"] = "Árvore sinistra",
-            ["tree_young"] = "Árvore jovem",
-            ["tree_common"] = "Árvore",
-            ["common_tree"] = "Árvore",
-            ["big_tree"] = "Árvore grande",
-            ["stump"] = "Toco",
-            ["stump_linden"] = "Toco de tília",
-            ["stump_fir"] = "Toco de abeto",
-            ["stump_birch"] = "Toco de bétula",
-            ["bush"] = "Arbusto",
-            ["bush_ordinary"] = "Arbusto",
-            ["bush_dry"] = "Arbusto seco",
-            ["bush_dry_ivy"] = "Hera seca",
-            ["bush_rhodod"] = "Rododendro",
-            ["bush_blueberry"] = "Arbusto de mirtilo",
-            ["bush_ashberry"] = "Arbusto de sorveira",
-            ["bush_barberry"] = "Arbusto de bérberis",
-            ["common_stones"] = "Pedras",
-            ["common_ores"] = "Veio de minério",
-            ["copper_vein"] = "Veio de cobre",
-            ["broken_barrel"] = "Barril quebrado",
-            ["broken_trash"] = "Entulho",
-            ["broken_shelf"] = "Prateleira quebrada",
-            ["pot_trash"] = "Potes quebrados",
-            ["crates_small"] = "Caixotes",
-            ["crates_big"] = "Caixotes",
-            ["fishing"] = "Ponto de pesca",
-            ["fishing_place"] = "Ponto de pesca",
-            ["mushroom"] = "Cogumelo",
-            ["loot_bag"] = "Saco de saque",
-            ["looters_chest"] = "Baú de saqueadores",
-            ["looters_chestbooks"] = "Baú de saqueadores",
-        };
+        /// <summary>Glossário do mod (<c>names.*</c> em lang/).</summary>
+        private static bool Glossary(string key, out string text) => (text = Species.TOrNull(key)) != null;
     }
 }

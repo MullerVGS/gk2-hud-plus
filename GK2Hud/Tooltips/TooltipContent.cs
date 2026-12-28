@@ -281,7 +281,10 @@ namespace GK2Hud.Tooltips
             {
                 string t = L10n.T("durability") + ": " + Num(s, Mathf.RoundToInt(dur.Durability * 100f) + "%");
                 if (def.durDecreaseOnUse > 0f)
-                    t += " (" + L10n.T("uses_left", Num(s, Mathf.FloorToInt(dur.Durability / def.durDecreaseOnUse + 0.0001f).ToString())) + ")";
+                {
+                    int uses = Mathf.FloorToInt(dur.Durability / def.durDecreaseOnUse + 0.0001f);
+                    t += " (" + L10n.N("uses_left", uses, Num(s, uses.ToString())) + ")";
+                }
                 lines.Add(t);
             }
             KeyValuePair<int, int> c = Counts(def.id);
@@ -325,7 +328,7 @@ namespace GK2Hud.Tooltips
             }
             if (ticks > 0)
             {
-                string t = L10n.T("duration") + ": " + string.Format(L10n.T("ticks"), Num(s, ticks.ToString()));
+                string t = L10n.T("duration") + ": " + L10n.N("ticks", ticks, Num(s, ticks.ToString()));
                 if (cd.isAuto && e.Wgo != null)
                 {
                     float tick = e.Wgo.AutoCraftTickDuration;
@@ -387,9 +390,9 @@ namespace GK2Hud.Tooltips
             if (!Mathf.Approximately(p.insanityAdd, 0f))
                 lines.Add(L10n.T("craft_insanity") + ": " + "insanity".FontIcon() + L10n.T("per_tick", Num(s, Signed(p.insanityAdd))));
             if (p.craftStartTicks != 0)
-                lines.Add(L10n.T("head_start") + ": " + string.Format(L10n.T("ticks"), Num(s, Signed(p.craftStartTicks))));
+                lines.Add(L10n.T("head_start") + ": " + L10n.N("ticks", p.craftStartTicks, Num(s, Signed(p.craftStartTicks))));
             if (p.craftTotalProgressTicksBonus != 0)
-                lines.Add(L10n.T("craft_length") + ": " + string.Format(L10n.T("ticks"), Num(s, Signed(p.craftTotalProgressTicksBonus))));
+                lines.Add(L10n.T("craft_length") + ": " + L10n.N("ticks", p.craftTotalProgressTicksBonus, Num(s, Signed(p.craftTotalProgressTicksBonus))));
             if (p.craftMasteryBonus != 0)
                 lines.Add(LLBase.L("ui_mastery") + ": " + Num(s, Signed(p.craftMasteryBonus)));
             if (p.tickRate > 0f && p.addGameResPerTick != null && p.addGameResPerTick.List.Count > 0)

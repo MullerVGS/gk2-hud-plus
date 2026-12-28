@@ -25,7 +25,9 @@ namespace GK2Shared
         internal sealed class Part
         {
             public ModGuard Owner;
-            public string Id, En, Pt;
+            public string Id;
+            /// <summary>Nome no aviso, no idioma da hora em que ele aparece.</summary>
+            public Func<string> Name;
             public Harmony Harmony;
             public Func<Harmony, object> Create;
             public Action<object> Tick;
@@ -62,12 +64,12 @@ namespace GK2Shared
         /// Define uma parte sem iniciá-la. <paramref name="create"/> recebe o Harmony da parte (patches feitos nele saem
         /// juntos quando ela desliga) e é chamado a cada <see cref="Start"/>.
         /// </summary>
-        public Part Define<T>(string id, string en, string pt, Func<Harmony, T> create, Action<T> update = null, Action<T> dispose = null) where T : class
+        public Part Define<T>(string id, Func<string> name, Func<Harmony, T> create, Action<T> update = null, Action<T> dispose = null) where T : class
         {
             if (parts.Any(p => p.Id == id)) throw new ArgumentException("parte repetida: " + id);
             var part = new Part
             {
-                Owner = this, Id = id, En = en, Pt = pt,
+                Owner = this, Id = id, Name = name,
                 Harmony = new Harmony(guid + "." + id.ToLowerInvariant()),
                 Create = h => create(h),
                 Tick = update == null ? (Action<object>)null : o => update((T)o),
@@ -80,7 +82,7 @@ namespace GK2Shared
         /// <summary>Define e inicia uma parte. Devolve a instância, ou <c>null</c> se ela não iniciou.</summary>
         public T Feature<T>(string id, string en, string pt, Func<Harmony, T> create, Action<T> update = null, Action<T> dispose = null) where T : class
         {
-            Part part = Define(id, en, pt, create, update, dispose);
+            Part part = Define(id, () => Portuguese() ? pt : en, create, update, dispose);
             return Start(part) ? (T)part.Instance : null;
         }
 
@@ -214,9 +216,7 @@ namespace GK2Shared
 
         private void Announce(Part p)
         {
-            notices.Enqueue(() => Portuguese()
-                ? $"{modName} · {p.Pt}: desligado após um erro (ver log)"
-                : $"{modName} · {p.En}: turned off after an error (see log)");
+            notices.Enqueue(() => Lang.T("guard.turned_off", modName, p.Name()));
         }
 
         private void InstallFinalizers(Part p)

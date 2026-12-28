@@ -206,7 +206,7 @@ namespace GK2Hud.Journal
             string[] own = { CalendarL10n.T("j_unlocked") + ":", CalendarL10n.T("j_gained") + ":", CalendarL10n.T("j_recipe") + ":" };
             for (i++; i < list.Count && !(list[i] is UITooltipSeparatorWidgetData); i++)
                 if (list[i] is UITooltipTextWidgetData t && !string.IsNullOrWhiteSpace(t.Text) && t.Text != name
-                    && !own.Any(o => AnyTag.Replace(t.Text, "").TrimStart().StartsWith(o))) texts.Add(t.Text);
+                    && !own.Any(o => AnyTag.Replace(t.Text, "").TrimStart().StartsWith(AnyTag.Replace(o, "")))) texts.Add(t.Text);
             return texts.Count > 0 ? string.Join("\n", texts) : null;
         }
 

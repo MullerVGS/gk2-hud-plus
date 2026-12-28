@@ -109,8 +109,8 @@ namespace GK2HudPlus.Menu
         public void Show(FeatureInfo f, string extra)
         {
             if (f == null) return;
-            title.text = f.Name.Current;
-            caption.text = extra == null ? f.Description.Current : f.Description.Current + "\n" + extra;
+            title.text = f.Name;
+            caption.text = extra == null ? f.Description : f.Description + "\n" + extra;
             // Opção sem clipe próprio mostra o da funcionalidade dona.
             string id = f.Id;
             string path = Path.Combine(dir, id + ".webm");

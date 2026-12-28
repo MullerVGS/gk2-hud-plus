@@ -51,8 +51,6 @@ namespace GK2Saves
             fixBackupSlot = host.Config.Bind("Saves", "FixBackupSlot", true,
                 "When playing a game backup (e.g. loaded from the main menu list), the next save goes to the main slot instead of creating Steam_1_backup_1_backup_1.");
             host.Feature("SaveLoad", "gameplay", "Saves", "Enabled",
-                new Loc("Save and Load in the pause menu", "Save e Load no menu de pausa"),
-                new Loc("Save and Load buttons in the pause menu.", "Botões de Save e Load no menu de pausa."),
                 h =>
                 {
                     History = new History(host.DataDir(LegacyGuid, "history"), keep.Value);

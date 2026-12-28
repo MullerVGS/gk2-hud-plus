@@ -32,11 +32,7 @@ namespace GK2Crafting
     /// </summary>
     internal sealed class ItemFinder : IDisposable
     {
-        internal static readonly Loc Header = new Loc("Available", "Disponíveis");
-        private static readonly Loc SortTitle = new Loc("Sort", "Ordenar");
-        private static readonly Loc QualityName = new Loc("Quality", "Qualidade");
-        private static readonly Loc QuantityName = new Loc("Quantity", "Quantidade");
-        private static readonly Loc ClickTo = new Loc("Click: {0}", "Clique: {0}");
+        private static readonly LangGroup Text = new LangGroup("picker");
         private const string HeaderIcon = "comm-header_2-type_icon-store";
         private const string BadgeName = "GK2Crafting.Badge", SortName = "GK2Crafting.Sort";
         private const int Row = 5;
@@ -160,7 +156,7 @@ namespace GK2Crafting
                 }
                 catch (Exception ex) { CraftingModule.Fail("ItemFinder", ex, "click"); }
             };
-            var header = new InventoryHeaderWidgetData(s.Section, HeaderIcon, Header.Current);
+            var header = new InventoryHeaderWidgetData(s.Section, HeaderIcon, Text.T("header"));
             s.Widget = new InventoryWidgetData(s.Section, header, native.OnItemCellOver, native.OnItemCellOut, forward, null, null, available)
             {
                 ExtraRedTooltipLocIdProvider = native.ExtraRedTooltipLocIdProvider,
@@ -324,8 +320,8 @@ namespace GK2Crafting
                 case Order.Runes: return LLBase.L("item_runes");
                 case Order.Skulls: return LLBase.L("ui_skulls");
                 case Order.Best: return LLBase.L("ui_mastery");
-                case Order.Quality: return QualityName.Current;
-                default: return QuantityName.Current;
+                case Order.Quality: return Text.T("quality");
+                default: return Text.T("quantity");
             }
         }
 
@@ -449,9 +445,9 @@ namespace GK2Crafting
 
             Order next = s.Orders[(s.OrderIndex + 1) % s.Orders.Length];
             // Texto próprio: o Attach só mostra chave de tradução que existe; o AttachCustom chama o tooltip nativo direto.
-            string tip = OrderName(s.Order) + "\n" + string.Format(ClickTo.Current, OrderName(next));
+            string tip = OrderName(s.Order) + "\n" + Text.T("click_to", OrderName(next));
             var target = (RectTransform)go.transform;
-            UIMouseTooltip.AttachCustom(go, () => UITooltip.ShowSimpleInfo(target, tip, Vector2.zero, SortTitle.Current));
+            UIMouseTooltip.AttachCustom(go, () => UITooltip.ShowSimpleInfo(target, tip, Vector2.zero, Text.T("sort")));
             btn.onClick.AddListener(() =>
             {
                 try

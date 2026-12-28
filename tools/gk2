@@ -8,7 +8,13 @@ BLUE=${GK2_BLUE_DIR:-/mnt/d/SteamLibrary/steamapps/common/Graveyard Keeper 2}
 GREEN=${GK2_GREEN_DIR:-/mnt/d/GK2-green}
 GREEN_WIN='D:\GK2-green'
 SNAPSHOTS=/mnt/d/GK2-green-saves
-WINHOME=${GK2_WINHOME:-$(wslpath "$(cmd.exe /c 'echo %USERPROFILE%' 2>/dev/null | tr -d '\r')")}
+# Pasta do usuário do Windows: a única que tem os dados do jogo. O cmd.exe só entra se houver dúvida (o interop do WSL cai às vezes).
+WINHOME=${GK2_WINHOME:-}
+if [ -z "$WINHOME" ]; then
+  homes=(/mnt/c/Users/*/AppData/LocalLow/"Lazy Bear Games")
+  if [ ${#homes[@]} = 1 ] && [ -d "${homes[0]}" ]; then WINHOME=${homes[0]%/AppData/*}
+  else WINHOME=$(wslpath "$(cmd.exe /c 'echo %USERPROFILE%' 2>/dev/null | tr -d '\r')" || true); fi
+fi
 [ -d "$WINHOME/AppData" ] || { echo "gk2: pasta do usuário do Windows não encontrada (cmd.exe falhou?); nada feito" >&2; exit 1; }
 BLUE_DATA="$WINHOME/AppData/LocalLow/Lazy Bear Games/Graveyard Keeper 2"
 GREEN_DATA="$WINHOME/AppData/LocalLow/Lazy Bear Games/GK2 Green Instance"
@@ -304,6 +310,7 @@ im.save(sys.argv[1])" "$out" "$crop"
     # Barreira antes de promover: ids na tela, chaves do calendário contra o índice e auditoria do save carregado.
     proj=${1:?projeto}; [ "$proj" = GK2Hud ] && proj=GK2HudPlus
     [ "$proj" = GK2HudPlus ] || die "check só existe para GK2HudPlus (o GK2Hud vem nele) por enquanto"
+    python3 "$HERE/tools/lang/lang.py" check || die "textos do mod com erro (tools/lang/lang.py check)"
     idx="$HERE/decomp/gatilhos.json"
     if [ ! -f "$idx" ] || [ "$HERE/refs/Managed/Assembly-CSharp.dll" -nt "$idx" ]; then "$0" gatilhos; fi
     out=$(GK2_RUN_TIMEOUT=300 "$0" run "$HERE/tools/check/gk2hud-estado.cs")
@@ -311,6 +318,11 @@ im.save(sys.argv[1])" "$out" "$crop"
     python3 "$HERE/tools/check/check.py" "$HERE" "$GREEN/BepInEx/gk2check/gk2hud.json" "$idx"
     python3 "$HERE/tools/check/teste.py" "$HERE" "$GREEN/BepInEx/gk2check/gk2hud.json" "$idx" >/dev/null || die "a barreira deixou passar um bug conhecido (rode tools/check/teste.py)"
     python3 "$HERE/tools/rec/rec.py" "$0" "$HERE" status --estrito | sed 's/^/clipes: /' || die "clipe do menu desatualizado ou faltando: gk2 rec desatualizados"
+    ;;
+  lang)
+    # Traduções (lang/*.json). `textos` relê os textos oficiais do jogo; o resto é o tools/lang/lang.py.
+    if [ "${1:-}" = textos ]; then python3 "$HERE/tools/lang/extrair.py" "$GREEN/GraveyardKeeper2_Data" "$HERE/decomp/textos"
+    else python3 "$HERE/tools/lang/lang.py" "$@"; fi
     ;;
   promote)
     # Entrega um mod aprovado. Blue: pacote Mods/Code (vale ao reabrir) + BepInEx/hot (o GK2 HotLoader aplica com o
@@ -469,6 +481,7 @@ winshot [nome]             print pela janela (fallback, sem ponte)
 log [n] [grep] | state | ping | windows | ui [filtro] [prof] [inativos 0|1] | wait [s]
 promote <Proj> [--green|--sem-hot]   entrega o mod aprovado (blue: Mods/Code + hot-reload pelo HotLoader; --green: ensaio)
 decomp                     regenera decomp/ (após update do jogo; depois rode `gk2 gatilhos`)
+lang textos|check|travar|folha|termo|oficial   traduções do mod (lang/*.json) e textos oficiais do jogo (tools/lang/lang.py)
 gatilhos [onde <termo>]    índice decomp/gatilhos.json (balanço + grafos de diálogo + código); `onde` diz quem libera/usa o termo
 check GK2HudPlus           barreira do promote: ids na tela, calendário × índice, auditoria do save carregado (sem spoiler)
 EOF

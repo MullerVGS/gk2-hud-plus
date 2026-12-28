@@ -70,8 +70,6 @@ namespace GK2Map
             Log = host.Log;
             host.Module("map", null, () => { if (Instance == this) Instance = null; });
             FeatureInfo map = host.Feature("Map", "map", "Map", "Enabled",
-                new Loc("Better map", "Mapa melhorado"),
-                new Loc("Better map windows, showing only what you have explored.", "Mapas melhores, mostrando só o que você já explorou."),
                 h =>
                 {
                     h.Patch(AccessTools.Method(typeof(MapPageWidget), nameof(MapPageWidget.Redraw)),
@@ -81,15 +79,9 @@ namespace GK2Map
                     Orders.Patch(h);
                     return this;
                 }, dispose: m => { Orders.Dispose(); m.RestoreAll(); });
-            ZoomEnabled = host.Option(map, "MapZoom", "Map", "Zoom", true,
-                new Loc("Zoom", "Zoom"),
-                new Loc("Zoom the map with the mouse wheel.", "Zoom no mapa com o scroll do mouse.")).Toggle;
-            PlacesEnabled = host.Option(map, "MapPlaces", "Map", "Places", true,
-                new Loc("Look inside places", "Ver os locais por dentro"),
-                new Loc("Zoom into a yellow arrow to peek inside that place.", "Aproxime numa setinha amarela para espiar o local por dentro.")).Toggle;
-            OrdersEnabled = host.Option(map, "MapOrders", "Map", "Orders", true,
-                new Loc("Order details", "Detalhes dos pedidos"),
-                new Loc("Hover the town orders icon on the map to see the item of each order.", "Passe o mouse no ícone dos pedidos da cidade, no mapa, para ver o item de cada pedido.")).Toggle;
+            ZoomEnabled = host.Option(map, "MapZoom", "Map", "Zoom", true).Toggle;
+            PlacesEnabled = host.Option(map, "MapPlaces", "Map", "Places", true).Toggle;
+            OrdersEnabled = host.Option(map, "MapOrders", "Map", "Orders", true).Toggle;
             host.ImportLegacy(LegacyGuid);
         }
 

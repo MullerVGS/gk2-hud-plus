@@ -480,7 +480,7 @@ namespace GK2Hud.Quests
             {
                 styleSearched = true;
                 foreach (TextStyle ts in Resources.FindObjectsOfTypeAll<TextStyle>())
-                    if (ts.name == LabelStyle) { labelStyle = ts; break; }
+                    if (ts.name == LabelStyle) { labelStyle = TextStyles.ForWords(ts); break; }
                 if (labelStyle == null) HudModule.Log.LogWarning("quests: estilo " + LabelStyle + " não encontrado; nós sem nome");
                 foreach (Sprite sp in Resources.FindObjectsOfTypeAll<Sprite>())
                     if (sp.name.Replace("(Clone)", "").Trim() == PlateSprite) { plateSprite = sp; break; }
@@ -528,7 +528,7 @@ namespace GK2Hud.Quests
             {
                 tmp.text = name;
                 float width = Mathf.Ceil(tmp.GetPreferredValues(name).x * 0.5f) * 2f;
-                plate.sizeDelta = new Vector2(width + 10f, 12f);
+                plate.sizeDelta = new Vector2(width + 10f, LL.IsCurrentLangAsian ? 16f : 12f);
             }
         }
 

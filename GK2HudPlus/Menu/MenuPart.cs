@@ -57,7 +57,7 @@ namespace GK2HudPlus.Menu
             b.onClick.AddListener(Open);
             b.SetCallbacksIntoGamepadNavigationItem();
             foreach (LocalizedLabel l in button.GetComponentsInChildren<LocalizedLabel>(includeInactive: true)) l.IgnoreLocalize = true;
-            foreach (TextMeshProUGUI t in button.GetComponentsInChildren<TextMeshProUGUI>(includeInactive: true)) t.text = MenuText.Button.Current;
+            foreach (TextMeshProUGUI t in button.GetComponentsInChildren<TextMeshProUGUI>(includeInactive: true)) t.text = MenuText.Title;
             Transform after = controls != null && controls.gameObject.activeSelf ? controls.transform : settings.transform;
             button.transform.SetSiblingIndex(after.GetSiblingIndex() + 1);
             button.SetActive(true);
