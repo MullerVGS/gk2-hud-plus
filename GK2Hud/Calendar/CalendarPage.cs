@@ -82,6 +82,17 @@ namespace GK2Hud.Calendar
         private int selected = -1;        // dia absoluto escolhido (Baseline = antes do diário)
         private int shownToday = -1;
 
+        /// <summary>Grupo do diário que abre e fecha: o que o controle percorre.</summary>
+        private sealed class Fold
+        {
+            public string Kind;
+            public int Y;
+            public GameObject Frame;
+        }
+
+        private readonly List<Fold> folds = new List<Fold>();
+        private string padKind;
+
         private sealed class Entry
         {
             public Occurrence Occ;
@@ -537,7 +548,9 @@ namespace GK2Hud.Calendar
         /// <summary>A cada frame com a aba aberta: adianta colunas vizinhas dentro de 1 ms.</summary>
         public void Tick()
         {
-            if (root != null && root.activeSelf && prefetch.Pending > 0) prefetch.Run(1.0);
+            if (root == null || !root.activeSelf) return;
+            if (prefetch.Pending > 0) prefetch.Run(1.0);
+            MarkGroup();
         }
 
         /// <summary>Anotações de um dia, calculadas na primeira vez que alguém pede (selo da coluna ou detalhe).</summary>
@@ -925,6 +938,7 @@ namespace GK2Hud.Calendar
             entries.Clear();
             tooltipTargets.Clear();
             groupInfo.Clear();
+            folds.Clear();
             journalLinesShown = 0;
             Clear(leftContent);
             Clear(rightContent);
@@ -1038,6 +1052,9 @@ namespace GK2Hud.Calendar
             int titleX = 0;
             if (!fixedOpen)
             {
+                Image frame = Img(hg.transform, "PadFocus", "hint-menu_selector", -4, -1, w - 2 * Pad + 8, 20);
+                frame.gameObject.SetActive(false);
+                folds.Add(new Fold { Kind = kind, Y = y, Frame = frame.gameObject });
                 Hover hv = AddHover(hg);
                 string k = kind;
                 hv.OnClick = () => ToggleGroup(k);
@@ -1113,6 +1130,70 @@ namespace GK2Hud.Calendar
             detailSig = null;
             double now = CalendarModel.Now;
             RefreshDetail((int)Math.Floor(now), now);
+        }
+
+        // ---------------- controle ----------------
+
+        /// <summary>Grupo do diário sob o foco do controle (o último escolhido, se o dia tem, ou o primeiro).</summary>
+        public string PadGroup => folds.Count == 0 ? null : folds[FoldIndex()].Kind;
+
+        private int FoldIndex()
+        {
+            for (int i = 0; i < folds.Count; i++) if (folds[i].Kind == padKind) return i;
+            return 0;
+        }
+
+        private void MarkGroup()
+        {
+            int at = LazyInput.IsGamepadActive && folds.Count > 0 ? FoldIndex() : -1;
+            for (int i = 0; i < folds.Count; i++)
+                if (folds[i].Frame != null && folds[i].Frame.activeSelf != (i == at)) folds[i].Frame.SetActive(i == at);
+        }
+
+        /// <summary>Dia vizinho na faixa; falso na ponta.</summary>
+        public bool StepSelected(int d)
+        {
+            int idx = cols.IndexOf(selected) + d;
+            if (idx < 0 || idx >= cols.Count) return false;
+            Select(cols[idx]);
+            return true;
+        }
+
+        /// <summary>Grupo vizinho do diário, rolado para a vista; falso na ponta.</summary>
+        public bool StepGroup(int d)
+        {
+            int idx = folds.Count == 0 ? -1 : FoldIndex() + d;
+            if (idx < 0 || idx >= folds.Count) return false;
+            padKind = folds[idx].Kind;
+            float top = rightContent.anchoredPosition.y, view = rightScroll.viewport.rect.height;
+            if (folds[idx].Y < top || folds[idx].Y + 24 > top + view) ScrollTo(rightScroll, folds[idx].Y - 4);
+            return true;
+        }
+
+        private static float Overflow(ScrollRect sr) => Mathf.Max(0f, sr.content.rect.height - sr.viewport.rect.height);
+
+        private static void ScrollTo(ScrollRect sr, float y) => sr.content.anchoredPosition = new Vector2(0f, Mathf.Round(Mathf.Clamp(y, 0f, Overflow(sr))));
+
+        public bool CanScroll => Overflow(rightScroll) > 0f || Overflow(leftScroll) > 0f;
+
+        private const float PadSpeed = 320f;   // px de arte por segundo com o analógico no fundo
+        private float padLeft, padRight;
+
+        /// <summary>Analógico direito: rola o diário (e os eventos do dia, se também não couberem).</summary>
+        public void PadScroll(float seconds)
+        {
+            if (Mathf.Abs(seconds) < 0.0001f) return;
+            PadScroll(rightScroll, seconds, ref padRight);
+            PadScroll(leftScroll, seconds, ref padLeft);
+        }
+
+        /// <summary>A posição fica em pixel inteiro; a fração que sobra entra no próximo frame.</summary>
+        private static void PadScroll(ScrollRect sr, float seconds, ref float rest)
+        {
+            rest -= seconds * PadSpeed;
+            float whole = Mathf.Round(rest);
+            rest -= whole;
+            if (whole != 0f && Overflow(sr) > 0f) ScrollTo(sr, sr.content.anchoredPosition.y + whole);
         }
 
         /// <summary>Para os cenários: rola o diário (px de arte a partir do topo).</summary>

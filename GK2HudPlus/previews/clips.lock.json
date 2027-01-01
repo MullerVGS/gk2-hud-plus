@@ -1,11 +1,11 @@
 {
   "CalendarTab": {
-    "date": "2026-12-28",
+    "date": "2027-01-01",
     "files": {
       "GK2Hud/Calendar/CalendarL10n.cs": "7998aa6254163fa0",
       "GK2Hud/Calendar/CalendarModel.cs": "940e7b11b43b47ab",
-      "GK2Hud/Calendar/CalendarPage.cs": "b2b8d10609cd2b99",
-      "GK2Hud/Calendar/CalendarTab.cs": "fc391de0a3724b3f",
+      "GK2Hud/Calendar/CalendarPage.cs": "3273c2713a2ac806",
+      "GK2Hud/Calendar/CalendarTab.cs": "41066419399c830e",
       "GK2Hud/Calendar/CalendarTooltip.cs": "c47aa3bdb0357f56",
       "GK2Hud/Calendar/WeekStrip.cs": "c869f329490f2751",
       "GK2Hud/Calendar/WheelFeature.cs": "09398e529328cbde",
@@ -19,8 +19,8 @@
     },
     "game": "1.014.5",
     "media": {
-      "webm": "be36033598a8510f",
-      "webp": "0fd88a6880c4c9d1"
+      "webm": "530611c51b09e592",
+      "webp": "6610bf378b267a9d"
     }
   },
   "Hud": {
@@ -83,10 +83,10 @@
     }
   },
   "ItemFinder": {
-    "date": "2026-12-28",
+    "date": "2027-01-01",
     "files": {
       "GK2Crafting/CraftingModule.cs": "e2725f2693ac549a",
-      "GK2Crafting/ItemFinder.cs": "cab8ad5ebe4782aa",
+      "GK2Crafting/ItemFinder.cs": "cde446fe18bcf6e7",
       "clips.txt": "4c82ba82678d3691",
       "docs/cenarios/alquimia-mesa.cs": "46c05463de76f7a0",
       "docs/cenarios/demo-itemfinder.cs": "c481a2e537856c59",
@@ -96,14 +96,14 @@
     },
     "game": "1.014.5",
     "media": {
-      "webm": "c6e9d9c824bca03f",
-      "webp": "7a6e10fdb5198969"
+      "webm": "33efcf91688c399e",
+      "webp": "d6c2349c76a161d3"
     }
   },
   "Journal": {
-    "date": "2026-12-28",
+    "date": "2027-01-01",
     "files": {
-      "GK2Hud/Calendar/CalendarPage.cs": "b2b8d10609cd2b99",
+      "GK2Hud/Calendar/CalendarPage.cs": "3273c2713a2ac806",
       "GK2Hud/Journal/JournalTracker.cs": "33e21c5ef2689e4d",
       "GK2Hud/Journal/JournalView.cs": "45a6763b2d9f178c",
       "GK2Hud/Names.cs": "cefc2dbcfb4e5347",
@@ -116,8 +116,8 @@
     },
     "game": "1.014.5",
     "media": {
-      "webm": "3b8fad4df8a91d55",
-      "webp": "0858f8ed1d2ffbdd"
+      "webm": "c7f3ab51c0fc3f2f",
+      "webp": "0fd21ce83cfa8e8d"
     }
   },
   "Map": {
@@ -209,10 +209,10 @@
     }
   },
   "Refund": {
-    "date": "2026-12-28",
+    "date": "2027-01-01",
     "files": {
-      "GK2ZombieRefund/Plugin.cs": "9ddc4569ca668eeb",
-      "GK2ZombieRefund/RefundModule.cs": "e9c527459798c9eb",
+      "GK2ZombieRefund/Plugin.cs": "3646324a663f89b2",
+      "GK2ZombieRefund/RefundModule.cs": "38ae524b1845da88",
       "clips.txt": "2f5c55a17c2673ed",
       "docs/cenarios/demo-refund.cs": "05a59653fb70e79b",
       "docs/cenarios/fechar-janelas.cs": "6c62576d3fdc5a08",
@@ -222,18 +222,18 @@
     },
     "game": "1.014.5",
     "media": {
-      "webm": "52278cd89576da23",
-      "webp": "119b89ca5bfdc25b"
+      "webm": "d14ef80d0cce5b19",
+      "webp": "15fd9ce78dc56065"
     }
   },
   "SaveLoad": {
-    "date": "2026-12-28",
+    "date": "2027-01-01",
     "files": {
       "GK2Saves/History.cs": "4e207bb4e2459574",
       "GK2Saves/L10n.cs": "5c9b5fac0aae7ed0",
       "GK2Saves/Patches.cs": "afd0c86d00d94fac",
-      "GK2Saves/PauseButtons.cs": "c1cbe9e1415e8a76",
-      "GK2Saves/Plugin.cs": "828f43709aaf016c",
+      "GK2Saves/PauseButtons.cs": "b484bbf7eb212679",
+      "GK2Saves/Plugin.cs": "e2464fa355be4b74",
       "GK2Saves/SaveGuard.cs": "ae2d7ad82e69ed9c",
       "GK2Saves/SavesModule.cs": "d5cb1e9aab060c29",
       "clips.txt": "7901320202823e2a",
@@ -246,12 +246,12 @@
     },
     "game": "1.014.5",
     "media": {
-      "webm": "707af4fc36505290",
-      "webp": "51c1977cc99232cf"
+      "webm": "8dbba5162a85e0ad",
+      "webp": "ae9d11dd14e5371b"
     }
   },
   "Tooltips": {
-    "date": "2026-12-28",
+    "date": "2027-01-01",
     "files": {
       "GK2Hud/Names.cs": "cefc2dbcfb4e5347",
       "GK2Hud/Tooltips/Index.cs": "ae6023f2f3feab12",
@@ -261,10 +261,10 @@
       "GK2Hud/Tooltips/PinKeyControl.cs": "dbe1a9950be34e5b",
       "GK2Hud/Tooltips/PinStack.cs": "3b7710a6f7b0e1a2",
       "GK2Hud/Tooltips/TipPatch.cs": "cea59683dcd7d9d8",
-      "GK2Hud/Tooltips/TipWidgets.cs": "6851fd57eacb8566",
+      "GK2Hud/Tooltips/TipWidgets.cs": "0754fbea3a9dd28c",
       "GK2Hud/Tooltips/TooltipContent.cs": "60113a761dbd040b",
       "GK2Hud/Tooltips/TooltipContext.cs": "123b43f5bbe96342",
-      "GK2Hud/Tooltips/TooltipFeature.cs": "8f0dbf9c6681b17d",
+      "GK2Hud/Tooltips/TooltipFeature.cs": "2ea47178daae59c9",
       "clips.txt": "7f9d971abec12973",
       "docs/cenarios/demo-tooltips.cs": "03a834ce2783cb0a",
       "docs/cenarios/fechar-janelas.cs": "6c62576d3fdc5a08",
@@ -275,8 +275,8 @@
     },
     "game": "1.014.5",
     "media": {
-      "webm": "4a66d98a29a889fa",
-      "webp": "a3cb48019cadd6e1"
+      "webm": "258039e9daed0c4d",
+      "webp": "68961cfc9902c9b8"
     }
   },
   "Wheel": {

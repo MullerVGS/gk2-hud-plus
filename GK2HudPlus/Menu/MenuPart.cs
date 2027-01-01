@@ -89,7 +89,7 @@ namespace GK2HudPlus.Menu
         public static void GamepadNavigationControllerReinit(this UIGamePauseWindow p)
         {
             var nav = p.GetComponent<GamepadNavigationController>();
-            if (nav != null) nav.ReinitItems(focusOnFirstActive: false);
+            if (nav != null) nav.ReinitItems(focusOnFirstActive: true);
         }
     }
 }

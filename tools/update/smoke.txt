@@ -46,10 +46,24 @@ tools/update/refund.cs FASE=nao | diálogo fechado · validado |
 tools/update/refund.cs FASE=direito | diálogo aberto · validado |
 tools/update/refund.cs FASE=sim | diálogo fechado · validado | refund-confirmado
 docs/cenarios/fechar-janelas.cs | fechadas |
+docs/cenarios/alquimia-mesa.cs | aberta: |
+docs/cenarios/alquimia-ingrediente.cs | seções: gk2crafting_available |
+docs/cenarios/controle.cs ACAO=escolha | \AOK | controle-escolha
+docs/cenarios/controle.cs ACAO=mouse | \AOK |
+docs/cenarios/alquimia-mesa.cs ACAO=fechar | . |
 docs/cenarios/alquimia-mesa.cs | aberta: | alquimia-mesa
 docs/cenarios/alquimia-misturar.cs ACAO=itens | itens [1-9]\d*, falhas 0 |
 docs/cenarios/alquimia-misturar.cs ACAO=preparar | seção do mod=True .* botão=True | alquimia-pronta
 docs/cenarios/alquimia-misturar.cs | MISTURA OK: seção do mod=True |
+docs/cenarios/fechar-janelas.cs | fechadas |
+docs/cenarios/controle.cs ACAO=item | \AOK | controle-item
+docs/cenarios/controle.cs ACAO=calendario | \AOK | controle-calendario
+docs/cenarios/fechar-janelas.cs | fechadas |
+docs/cenarios/controle.cs ACAO=pausa | \AOK | controle-pausa
+docs/cenarios/fechar-janelas.cs | fechadas |
+docs/cenarios/controle.cs ACAO=mouse | \AOK |
+tools/update/refund.cs FASE=hover | validado |
+docs/cenarios/controle.cs ACAO=perk | \AOK | controle-perk
 docs/cenarios/fechar-janelas.cs | fechadas |
 docs/cenarios/insight-camadas.cs | local ligada | insight
 docs/cenarios/insight-camadas.cs LOCAL=false TECH=false | local desligada |

@@ -4,7 +4,6 @@ using LazyBearTechnology;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
-using UnityEngine.EventSystems;
 
 namespace GK2Saves
 {
@@ -37,6 +36,8 @@ namespace GK2Saves
             blockReason = SaveGuard.BlockReason();
             saveButton.interactable = blockReason == null;
             ((RectTransform)win.transform).RefreshContentFitter();
+            // Os botões entram depois de o jogo listar os itens navegáveis, e o motivo do bloqueio só se sabe agora.
+            if (LazyInput.IsGamepadActive) win.GetComponent<GamepadNavigationController>()?.ReinitItems(focusOnFirstActive: true);
         }
 
         private void Build(UIGamePauseWindow win)
@@ -81,16 +82,14 @@ namespace GK2Saves
 
         private void AddHint(GameObject go)
         {
-            EventTrigger trigger = go.AddComponent<EventTrigger>();
-            var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
-            enter.callback.AddListener(_ =>
+            // Os eventos do próprio botão desabilitado valem para o mouse e para o foco do controle.
+            LazyButton button = go.GetComponent<LazyButton>();
+            button.onNotInteractableEnter.AddListener(() =>
             {
                 if (blockReason != null) UITooltip.ShowSimpleInfo(go.transform, L10n.T(blockReason));
             });
-            var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
-            exit.callback.AddListener(_ => HideHint());
-            trigger.triggers.Add(enter);
-            trigger.triggers.Add(exit);
+            button.onNotInteractableExit.AddListener(HideHint);
+            button.onExit.AddListener(HideHint);
         }
 
         public void HideHint()

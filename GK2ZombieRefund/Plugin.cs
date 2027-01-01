@@ -10,7 +10,7 @@ namespace GK2ZombieRefund
     {
         public const string Guid = RefundModule.LegacyGuid;
         public const string Name = "GK2 Zombie Refund";
-        public const string Version = "0.4.0";
+        public const string Version = "0.5.0";
 
         internal ModHost Host { get; private set; }
         internal RefundModule Module { get; private set; }

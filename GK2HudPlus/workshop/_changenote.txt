@@ -1,5 +1,9 @@
-0.8.0
-- The mod now speaks every language of the game: German, Spanish, French, Japanese, Korean, Polish, Russian, Turkish and Simplified Chinese join English and Brazilian Portuguese. It uses the same words as the game's own translation. If something reads wrong in your language, please leave a comment.
-- Chinese, Japanese and Korean: character names on the Story Tree now show (they were blank).
-- The Nun's calendar entry said to ask her how many corpses the week needs. You are the one who tells her: fixed.
-- "Quest tree" is now "Story Tree", the name the game uses.
+0.8.1
+Controller support, part one:
+- Calendar: LB/RB now reach the tab. D-pad or left stick changes the day, A opens and closes a journal group, right stick scrolls.
+- Item tooltips: press the right stick to open the details (recipe, uses, costs) in place.
+- Item picker: Y changes the sort order.
+- Zombie perk refund: X on a bought perk.
+- The button bar at the bottom of the window shows these with the game's own icons for your controller (Xbox, PlayStation, Switch).
+- Pause menu: the reason why Save is blocked now shows with a controller, and the menu no longer opens without a selected button.
+Still mouse only: map zoom and looking inside places, tooltips in the world, the week popup. They come next.

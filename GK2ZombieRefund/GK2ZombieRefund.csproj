@@ -8,5 +8,6 @@
     <EmbeddedResource Include="../lang/*.json" Exclude="../lang/_*.json" LogicalName="lang.%(Filename).json" />
     <Compile Include="../Shared/ModHost.cs" Link="Shared/ModHost.cs" />
     <Compile Include="../Shared/HudPlusId.cs" Link="Shared/HudPlusId.cs" />
+    <Compile Include="../Shared/Pad.cs" Link="Shared/Pad.cs" />
   </ItemGroup>
 </Project>

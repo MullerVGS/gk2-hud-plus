@@ -10,6 +10,7 @@
     <EmbeddedResource Include="../lang/*.json" Exclude="../lang/_*.json" LogicalName="lang.%(Filename).json" />
     <Compile Include="../Shared/ModHost.cs" Link="Shared/ModHost.cs" />
     <Compile Include="../Shared/HudPlusId.cs" Link="Shared/HudPlusId.cs" />
+    <Compile Include="../Shared/Pad.cs" Link="Shared/Pad.cs" />
     <Compile Include="../Shared/FrameBudget.cs" Link="Shared/FrameBudget.cs" />
     <Compile Include="../Shared/AsyncFileWriter.cs" Link="Shared/AsyncFileWriter.cs" />
     <Compile Include="../GK2Hud/**/*.cs" Exclude="../GK2Hud/Plugin.cs;../GK2Hud/bin/**;../GK2Hud/obj/**" Link="GK2Hud/%(RecursiveDir)%(Filename)%(Extension)" />

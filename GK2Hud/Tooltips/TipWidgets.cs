@@ -42,10 +42,12 @@ namespace GK2Hud.Tooltips
         }
     }
 
-    /// <summary>Dica discreta no canto da bolha: a tecla que fixa e abre o detalhe.</summary>
+    /// <summary>Dica discreta no canto da bolha: a tecla que fixa e abre o detalhe. Ícone de controle sai no tamanho da arte
+    /// (pela metade perderia pixels), numa linha mais alta.</summary>
     internal sealed class PinHintData : TipData
     {
         public string Text;
+        public bool Icon => Text != null && Text.StartsWith("<sprite");
         public override string Sig => "hint:" + Text;
     }
 
@@ -120,7 +122,7 @@ namespace GK2Hud.Tooltips
 
     internal sealed class PinHintWidget : LazyWidget<PinHintData>
     {
-        private const float RowH = 3f, Inset = 9f;
+        private const float RowH = 3f, IconRowH = 15f, IconDrop = 4f, Inset = 9f, IconInset = 14f;
         private readonly Vector3[] corners = new Vector3[4];
 
         /// <summary>
@@ -132,7 +134,7 @@ namespace GK2Hud.Tooltips
             if (transform.childCount == 0 || !(transform.parent is RectTransform bubble)) return;
             var label = (RectTransform)transform.GetChild(0);
             bubble.GetWorldCorners(corners);
-            float x = corners[2].x - Inset * bubble.lossyScale.x;
+            float x = corners[2].x - (data != null && data.Icon ? IconInset : Inset) * bubble.lossyScale.x;
             if (Mathf.Abs(label.position.x - x) > 0.01f) label.position = new Vector3(x, label.position.y, label.position.z);
         }
 
@@ -145,7 +147,7 @@ namespace GK2Hud.Tooltips
             // Uma linha baixa no fim do conteúdo: o texto desce para a margem da moldura e avança para a direita, então
             // fica no canto sem nunca encostar na última linha do tooltip.
             LayoutElement le = GetComponent<LayoutElement>() ?? gameObject.AddComponent<LayoutElement>();
-            le.minHeight = le.preferredHeight = RowH;
+            le.minHeight = le.preferredHeight = data.Icon ? IconRowH : RowH;
             le.minWidth = 0f;
             le.preferredWidth = 0f;
             var go = new GameObject("Label", typeof(RectTransform));
@@ -153,7 +155,7 @@ namespace GK2Hud.Tooltips
             var lrt = (RectTransform)go.transform;
             lrt.anchorMin = lrt.anchorMax = lrt.pivot = new Vector2(1f, 1f);
             lrt.sizeDelta = new Vector2(120f, 10f);
-            lrt.anchoredPosition = Vector2.zero;
+            lrt.anchoredPosition = new Vector2(0f, data.Icon ? -IconDrop : 0f);
             var tmp = go.AddComponent<TextMeshProUGUI>();
             tmp.fontSize = 16;
             tmp.textWrappingMode = TextWrappingModes.NoWrap;
@@ -163,8 +165,8 @@ namespace GK2Hud.Tooltips
             // O estilo secundário do tooltip (tiny_font, cor clara) já é a menor fonte do jogo. Menor que isso sem borrar
             // só na metade do tamanho (1 pixel da fonte = 1 px de tela), e aí em negrito para continuar legível.
             s.Small.ApplyStyle(tmp);
-            tmp.fontSize = 8;
-            tmp.fontStyle = FontStyles.Bold;
+            tmp.fontSize = data.Icon ? 16 : 8;
+            tmp.fontStyle = data.Icon ? FontStyles.Normal : FontStyles.Bold;
             tmp.text = data.Text;
         }
 

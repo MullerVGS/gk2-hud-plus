@@ -124,6 +124,20 @@ turns on or off on the spot. Settings live in `BepInEx/config/mullervgs.gk2.hudp
 
 <p align="center"><img src="docs/showcase/menu.png" alt="GK2 HUD+ window in the pause menu" width="760"></p>
 
+### Controller
+
+The button bar at the bottom of each window shows what is available, with the game's own icons for the controller in use
+(Xbox, PlayStation, Switch).
+
+| Where | Buttons |
+| --- | --- |
+| Item tooltips | press the right stick: details in place |
+| Calendar tab | LB/RB reach it; D-pad or left stick changes the day, A opens a journal group, right stick scrolls |
+| Item picker | Y changes the sort order |
+| Zombie perks | X refunds the focused perk |
+
+Map zoom, looking inside places, tooltips in the world and the week popup still need a mouse.
+
 ## Install
 
 Graveyard Keeper 2 ships its own mod loader (BepInEx 5), so there is nothing else to install.

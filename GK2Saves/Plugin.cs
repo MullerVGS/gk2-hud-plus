@@ -10,7 +10,7 @@ namespace GK2Saves
     {
         public const string Guid = SavesModule.LegacyGuid;
         public const string Name = "GK2 Saves";
-        public const string Version = "0.3.0";
+        public const string Version = "0.3.1";
 
         internal ModHost Host { get; private set; }
         internal SavesModule Module { get; private set; }

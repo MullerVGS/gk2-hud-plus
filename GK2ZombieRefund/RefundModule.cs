@@ -28,6 +28,7 @@ namespace GK2ZombieRefund
 
         internal readonly ModHost Host;
         private readonly List<Component> added = new List<Component>();
+        private PadAction pad;
 
         public RefundModule(ModHost host)
         {
@@ -44,12 +45,36 @@ namespace GK2ZombieRefund
                         prefix: new HarmonyMethod(typeof(Tooltip), nameof(Tooltip.Prefix)));
                     foreach (TalentLevelUpWidget w in Object.FindObjectsByType<TalentLevelUpWidget>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                         if (w.Data != null) Decorate(w);
+                    pad = new PadAction
+                    {
+                        Key = GameKey.ItemMove, Icon = () => Pad.Icon(GameKey.ItemMove), Press = () => Confirm.Ask(padPerk),
+                        Label = PadLabel, OnError = e => Fail(e, "controle"),
+                    };
+                    Pad.Register(pad);
                     return this;
-                }, dispose: p => p.RemoveAdded(), gameplay: true);
+                }, dispose: p => { Pad.Unregister(pad); p.RemoveAdded(); }, gameplay: true);
         }
 
         /// <summary>Erro fora dos patches (clique, diálogo): conta para a parte e, repetido, desliga o refund.</summary>
         internal static void Fail(Exception e, string where) => Instance?.Host.Guard.Report("Refund", e, where);
+
+        private TalentLevelUpWidget padPerk;
+        private GamepadNavigationItem padItem;
+
+        /// <summary>Controle: com o foco num perk que dá para devolver, a barra da janela mostra "Refund (pontos)".</summary>
+        private string PadLabel(GamepadNavigationController nav)
+        {
+            GamepadNavigationItem item = nav.FocusedItem;
+            if (item == null) { padItem = null; return null; }
+            if (item != padItem)
+            {
+                padItem = item;
+                padPerk = item.GetComponentInParent<TalentLevelUpWidget>();
+            }
+            TalentLevelUpWidgetData d = padPerk != null ? padPerk.Data : null;
+            if (d?.Def == null || d.ZombieWgoData == null || !Refund.CanRefund(d.ZombieWgoData, d.Def)) return null;
+            return L10n.T("pad", Refund.Points(d.Def));
+        }
 
         private void RemoveAdded()
         {
@@ -169,6 +194,7 @@ namespace GK2ZombieRefund
 
         public static bool Prefix(TalentLevelUpWidget widget)
         {
+            if (Pad.Active) return true;   // no controle a dica fica na barra da janela
             try
             {
                 TalentLevelUpWidgetData d = widget != null ? widget.Data : null;

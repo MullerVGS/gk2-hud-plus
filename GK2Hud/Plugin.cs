@@ -10,7 +10,7 @@ namespace GK2Hud
     {
         public const string Guid = HudModule.LegacyGuid;
         public const string Name = "GK2 Hud";
-        public const string Version = "0.12.0";
+        public const string Version = "0.13.0";
 
         internal ModHost Host { get; private set; }
         internal HudModule Module { get; private set; }

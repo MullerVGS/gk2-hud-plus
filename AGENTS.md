@@ -196,6 +196,32 @@ Frase longa foi recusada ("coisa de programador"): onde o jogo tem widget ou íc
 - `docs/cenarios/fechar-janelas.cs` é preparo de todos os clipes: mexer nele defasa todos. O `gk2 check` precisa do
   `Steam_1` carregado (`carregar-slot.cs`); com o save de gravação ele acusa "deixou passar um bug conhecido".
 
+## Controle (HUD+ 0.8.1)
+
+Regra: o botão aparece com o ícone do jogo, nunca por escrito ("L3" foi recusado), e a dica mora onde o jogo põe as dele.
+
+- **`Shared/Pad.cs`**: cada funcionalidade registra `PadAction` (tecla, ícone, texto, ação). Enquanto o texto não é nulo, a
+  barra nativa da janela (`LazyButtonTipsStr`) mostra a dica antes do "Back" e o botão chega à ação antes da janela
+  (prefixo em `LazyWindowInputController.UpdatePressed`; o botão inteiro é consumido, porque o jogo liga várias `GameKey` ao
+  mesmo botão). Harmony próprio com contagem: `Register`/`Unregister` no `create`/`dispose` da funcionalidade.
+- **Ler tecla no `Update` do plugin não serve**: a janela pode rodar antes e limpar a tecla (`ClearKeyDown`).
+- **Ícones**: `ControllerIconLibrary.GetIconId(GameKey)` segue o controle em uso. A fonte tem variantes que nenhuma tecla usa
+  (`*_stick-R_push` = apertar o analógico, `*_arrows-LR`): `Pad.Icon(tecla, variante)`. `GameKey.LeftStick` não tem ícone.
+- **Botões livres**: L3 não tem ação; R3 só fecha a preparação de luta. A = Select, B = Back, LB/RB abas, LT/RT subabas, X e Y
+  variam por janela (conferir `GetGameKeyDelegates`).
+- **Textos oficiais**: "Details" = `tip_unfold`. `tip_scroll` está traduzido errado em pt/ko/pl/zh (rolo de pergaminho): não usar.
+- **Detalhe do tooltip** (R3): sem ponteiro não há bolha fixada; o tooltip em foco é redesenhado no lugar com o detalhe e volta
+  ao básico quando o foco muda. O canto do tooltip mostra só o ícone.
+- **Aba Calendar**: fica entre a última e a primeira aba nativa no LB/RB. Com ela aberta, `LastOpenedPage` ainda é a página
+  escondida: os botões que agiriam nela (X segue um zumbi na aba Zombies, por exemplo) são consumidos.
+- **Barra fora da tela**: a da `UIMultiInventoryWindow` fica em x=2480; as dicas saem na barra da janela de baixo, que o jogo
+  deixa à vista (`Pad.VisibleBar`).
+- **Botão clonado num menu**: depois de criá-lo, `ReinitItems(focusOnFirstActive: true)`; com `false` o menu abre sem foco.
+  Dica de botão desabilitado vai em `onNotInteractableEnter/Exit` do `LazyButton` (vale para mouse e foco; `EventTrigger` só mouse).
+- **Testes**: `tools/snippet/PadSim.cs` força o modo controle e injeta botões; `controle.cs`
+  (`ACAO=item|calendario|perk|escolha|pausa|mouse`), na bateria do `gk2 update`. Falta: mapa (o jogo tem `MapVirtualCursor`),
+  tooltips no mundo (`PlayerInteractionComponent.WgoUnderInteraction`) e visão rápida do HUD.
+
 ## Calendário com a arte do jogo (HUD+ 0.4.0)
 
 - **Cenas dos dias**: o centro do medalhão tem uma cena por dia (`UIHUDWheel.dayCustomWheelCenterIconDay/Night`, 56×52), liberada

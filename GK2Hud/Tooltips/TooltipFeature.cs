@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using BepInEx.Configuration;
+using GK2Shared;
 using HarmonyLib;
 using LazyBearTechnology;
 using UnityEngine;
@@ -42,6 +43,13 @@ namespace GK2Hud.Tooltips
         private int escFrame = -1;
         private HashSet<int> escKeys;
 
+        // Controle: sem ponteiro não há o que fixar; o detalhe abre no lugar e vale enquanto o foco não sai do item.
+        private readonly PadAction details;
+        private object[] lastArgs;
+        private bool lastHasMore;
+        private RectTransform expandedTarget;
+        private string expandedId;
+
         // Modo de teste (cenários gk2hud-*.cs): no green o mouse não mexe.
         internal Vector2? VirtualMouse { get; set; }
         internal bool TestPin, TestRightClick, TestLeftClick, TestEsc;
@@ -59,10 +67,18 @@ namespace GK2Hud.Tooltips
             LazyWindowsStackController.OnWindowOpened += OnWindowChanged;
             LazyWindowsStackController.OnWindowClosed += OnWindowChanged;
             MainGame.OnGoToMainMenu += OnGoToMainMenu;
+            details = new PadAction
+            {
+                Key = GameKey.RightStick, Icon = Pad.PushRight, Press = ToggleDetails,
+                Label = nav => CanExpand(nav) ? LLBase.L("tip_unfold") : null,
+                OnError = e => HudModule.Instance?.Guard.Report("Tooltips", e, "controle"),
+            };
+            Pad.Register(details);
         }
 
         public void Dispose()
         {
+            Pad.Unregister(details);
             LazyWindowsStackController.OnWindowOpened -= OnWindowChanged;
             LazyWindowsStackController.OnWindowClosed -= OnWindowChanged;
             MainGame.OnGoToMainMenu -= OnGoToMainMenu;
@@ -79,13 +95,15 @@ namespace GK2Hud.Tooltips
         {
             Stack.CloseAll();
             lastData = null;
-            lastTarget = suppressTarget = null;
+            lastTarget = suppressTarget = expandedTarget = null;
+            lastArgs = null;
         }
 
         // ---------------- Harmony ----------------
 
-        /// <summary>Dica do canto do hover ("[MMB] more"); o mouse do meio é o padrão.</summary>
-        internal string PinHint => TipWidgets.KeyText(pinKey.Value) + " " + L10n.T("pin_more");
+        /// <summary>Dica do canto do hover: "[MMB] more" no mouse (o botão do meio é o padrão); no controle só o ícone do
+        /// botão, porque a barra da janela já diz o que ele faz.</summary>
+        internal string PinHint => Pad.Active ? Pad.PushRight() : TipWidgets.KeyText(pinKey.Value) + " " + L10n.T("pin_more");
 
         private void Patch()
         {
@@ -169,7 +187,7 @@ namespace GK2Hud.Tooltips
             SetPending(e, entityWidget);
         }
 
-        private static bool FunnelPrefix(UITooltip __instance, List<LazyWidgetDataBase> dataList, RectTransform target)
+        private static bool FunnelPrefix(UITooltip __instance, List<LazyWidgetDataBase> dataList, RectTransform target, object[] __args)
         {
             TooltipFeature f = Current;
             if (f == null || dataList == null || __instance != Native.Instance) return true;
@@ -185,12 +203,45 @@ namespace GK2Hud.Tooltips
                 // Guarda o que o jogo montou: a bolha fixada parte daí e recebe o detalhe (o hover só o básico).
                 f.lastPlain = new List<LazyWidgetDataBase>(dataList);
                 f.lastEntity = e;
-                try { f.Content.Enrich(dataList, e); }
+                f.lastArgs = __args;
+                // O jogo redesenha a célula em foco (ShowItemCell de novo): o detalhe aberto continua aberto.
+                bool detail = f.IsExpanded(target, e);
+                if (!detail) f.expandedTarget = null;
+                try { f.Content.Enrich(dataList, e, detail); }
                 catch (Exception ex) { HudModule.Log.LogError($"enriquecer {e.Kind} {e.Id}: {ex}"); }
+                f.lastHasMore = detail || dataList.Exists(d => d is PinHintData);
             }
+            else f.expandedTarget = null;
             f.lastData = dataList;   // lista nova a cada Show* do jogo: guardar a referência basta
             f.lastTarget = target;
             return true;
+        }
+
+        // ---------------- controle ----------------
+
+        private bool IsExpanded(RectTransform target, Entity e) =>
+            Pad.Active && expandedTarget != null && expandedTarget == target && expandedId == e.Kind + e.Id;
+
+        /// <summary>O tooltip à mostra é de um item da janela de cima e tem detalhe para abrir (ou já aberto).</summary>
+        private bool CanExpand(GamepadNavigationController nav) =>
+            lastHasMore && lastEntity != null && lastPlain != null && lastTarget != null && lastTarget.gameObject.activeInHierarchy
+            && Native.Instance != null && Native.Instance.gameObject.activeSelf && Native.TargetOf(Native.Instance) == lastTarget
+            && lastTarget.IsChildOf(nav.transform)
+            && nav.GetComponent<UIPrefightWindow>() == null;   // lá apertar o analógico encerra a preparação da luta
+
+        /// <summary>Redesenha o tooltip em foco com ou sem o detalhe, pelo mesmo caminho em que o jogo o mostrou.</summary>
+        internal void ToggleDetails()
+        {
+            Entity e = lastEntity;
+            if (e == null || lastPlain == null || lastArgs == null) return;
+            expandedTarget = IsExpanded(lastTarget, e) ? null : lastTarget;
+            expandedId = e.Kind + e.Id;
+            var args = (object[])lastArgs.Clone();
+            args[0] = new List<LazyWidgetDataBase>(lastPlain);
+            e.Frame = Time.frameCount;
+            pending = e;
+            try { Native.ShowAt.Invoke(Native.Instance, args); }
+            finally { pending = null; }
         }
 
         private static bool PreGetKeyDown(GameKey key, ref bool __result)

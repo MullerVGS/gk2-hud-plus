@@ -48,6 +48,7 @@ namespace GK2Crafting
         private readonly bool hideChests;
         private readonly ConfigEntry<string> sortCfg;
         private Session session;
+        private readonly PadAction padSort;
 
         public ItemFinder(Harmony h, bool hideChests)
         {
@@ -67,10 +68,17 @@ namespace GK2Crafting
                 postfix: new HarmonyMethod(typeof(ItemFinder), nameof(RedrawPostfix)));
             h.Patch(AccessTools.Method(typeof(UIMultiInventoryWindow), nameof(UIMultiInventoryWindow.Hide)),
                 prefix: new HarmonyMethod(typeof(ItemFinder), nameof(HidePrefix)));
+            padSort = new PadAction
+            {
+                Key = GameKey.Fold, Icon = () => Pad.Icon(GameKey.Fold), Press = PadSort, Label = PadSortLabel,
+                OnError = e => CraftingModule.Fail("ItemFinder", e, "controle"),
+            };
+            Pad.Register(padSort);
         }
 
         public void Dispose()
         {
+            Pad.Unregister(padSort);
             Cleanup();
             if (current == this) current = null;
         }
@@ -442,6 +450,17 @@ namespace GK2Crafting
             tmp.raycastTarget = false;
             tmp.text = OrderGlyph(s.Order);
             labelGo.SetActive(true);
+            if (Pad.Active)
+            {
+                // No controle a tecla fica ao lado do botão: a barra de dicas desta janela o jogo deixa fora da tela (ver Pad.VisibleBar).
+                var key = Object.Instantiate(labelGo, go.transform, false).GetComponent<TextMeshProUGUI>();
+                key.name = "PadKey";
+                key.rectTransform.anchorMin = key.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                key.rectTransform.pivot = new Vector2(1f, 0.5f);
+                key.rectTransform.sizeDelta = new Vector2(20f, 20f);
+                key.rectTransform.anchoredPosition = new Vector2(-2f, 0f);
+                key.text = Pad.Icon(GameKey.Fold);
+            }
 
             Order next = s.Orders[(s.OrderIndex + 1) % s.Orders.Length];
             // Texto próprio: o Attach só mostra chave de tradução que existe; o AttachCustom chama o tooltip nativo direto.
@@ -450,19 +469,46 @@ namespace GK2Crafting
             UIMouseTooltip.AttachCustom(go, () => UITooltip.ShowSimpleInfo(target, tip, Vector2.zero, Text.T("sort")));
             btn.onClick.AddListener(() =>
             {
-                try
-                {
-                    UIMouseTooltip.HideIfShowingAt((RectTransform)go.transform, immediately: true);
-                    s.OrderIndex = (s.OrderIndex + 1) % s.Orders.Length;
-                    SaveOrder(s.Kind, s.Order);
-                    Fill(s);
-                    // Só a seção: o Draw da janela inteira não solta as seções antigas (duplicaria e o Hide nativo quebraria).
-                    top.Redraw();
-                    UIMultiInventoryWindow win = LazyUI.GetWindow<UIMultiInventoryWindow>();
-                    if (win.IsShown) Decorate(win);
-                }
+                try { NextOrder(s, top); }
                 catch (Exception ex) { CraftingModule.Fail("ItemFinder", ex, "sort"); }
             });
+        }
+
+        private void NextOrder(Session s, InventoryWidget top)
+        {
+            Transform button = top.GetComponentInChildren<InventoryHeaderWidget>(true)?.transform.Find(SortName);
+            if (button != null) UIMouseTooltip.HideIfShowingAt((RectTransform)button, immediately: true);
+            s.OrderIndex = (s.OrderIndex + 1) % s.Orders.Length;
+            SaveOrder(s.Kind, s.Order);
+            Fill(s);
+            // Só a seção: o Draw da janela inteira não solta as seções antigas (duplicaria e o Hide nativo quebraria).
+            top.Redraw();
+            UIMultiInventoryWindow win = LazyUI.GetWindow<UIMultiInventoryWindow>();
+            if (win.IsShown) Decorate(win);
+        }
+
+        private UIMultiInventoryWindow padWindow;
+
+        /// <summary>A seção do mod na janela aberta, se ela tem mais de uma ordem.</summary>
+        private InventoryWidget SortableSection(GamepadNavigationController nav)
+        {
+            if (session == null || session.Orders.Length < 2) return null;
+            if (padWindow == null) padWindow = LazyUI.GetWindow<UIMultiInventoryWindow>();
+            if (padWindow == null || !padWindow.IsShown || (nav != null && nav.gameObject != padWindow.gameObject)) return null;
+            List<InventoryWidget> drawn = WidgetOf(padWindow)?.DrawnInventories;
+            if (drawn == null) return null;
+            foreach (InventoryWidget w in drawn) if (w != null && ReferenceEquals(w.Data, session.Widget)) return w;
+            return null;
+        }
+
+        /// <summary>Controle: enquanto devolve texto, o Y troca a ordem.</summary>
+        private string PadSortLabel(GamepadNavigationController nav) =>
+            SortableSection(nav) != null ? Text.T("sort") + ": " + OrderGlyph(session.Order) : null;
+
+        private void PadSort()
+        {
+            InventoryWidget top = SortableSection(null);
+            if (top != null) NextOrder(session, top);
         }
 
         /// <summary>Tira o que foi posto em widgets do pool (selos, botão) e devolve as seções escondidas.</summary>

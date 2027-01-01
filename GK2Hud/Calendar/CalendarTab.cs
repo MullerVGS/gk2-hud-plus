@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using GK2Shared;
 using HarmonyLib;
 using LazyBearTechnology;
 using UnityEngine;
@@ -15,6 +16,9 @@ namespace GK2Hud.Calendar
     /// <c>LastOpenedPage</c> nunca recebe valor nosso. Ao abrir o calendário escondemos a página nativa atual; ao clicar
     /// numa aba nativa (ou fechar a janela) o patch em <c>SwitchPage</c> fecha o calendário e força o redesenho, mesmo
     /// que a aba clicada seja a <c>LastOpenedPage</c>.
+    /// Controle: LB/RB passam pela aba (ela fica entre a última e a primeira nativas), direcional ou analógico esquerdo
+    /// para os lados troca o dia, para cima e para baixo escolhe um grupo do diário, A abre e fecha o grupo e o analógico
+    /// direito rola. Com a aba aberta os outros botões não chegam à página nativa escondida.
     /// </summary>
     internal sealed class CalendarTab : IDisposable
     {
@@ -32,6 +36,7 @@ namespace GK2Hud.Calendar
         private string lang;
         private float nextAttach, nextRefresh;
         private bool loggedError;
+        private readonly PadAction[] pad;
 
         public CalendarTab(Harmony harmony)
         {
@@ -39,7 +44,24 @@ namespace GK2Hud.Calendar
             harmony.Patch(AccessTools.Method(typeof(CharacterWindow), "SwitchPage"), prefix: new HarmonyMethod(typeof(CalendarTab), nameof(SwitchPagePrefix)));
             harmony.Patch(AccessTools.Method(typeof(CharacterWindow), nameof(CharacterWindow.Hide)), prefix: new HarmonyMethod(typeof(CalendarTab), nameof(HidePrefix)));
             harmony.Patch(AccessTools.Method(typeof(CharacterWindow), nameof(CharacterWindow.Redraw)), postfix: new HarmonyMethod(typeof(CalendarTab), nameof(RedrawPostfix)));
+            harmony.Patch(AccessTools.Method(typeof(CharacterWindow), nameof(CharacterWindow.OnPressedNextTab)), prefix: new HarmonyMethod(typeof(CalendarTab), nameof(NextTabPrefix)));
+            harmony.Patch(AccessTools.Method(typeof(CharacterWindow), nameof(CharacterWindow.OnPressedPrevTab)), prefix: new HarmonyMethod(typeof(CalendarTab), nameof(PrevTabPrefix)));
+            harmony.Patch(AccessTools.DeclaredMethod(typeof(CharacterWindow), "PrintTips", new[] { typeof(GamepadNavigationItem) }), prefix: new HarmonyMethod(typeof(CalendarTab), nameof(PrintTipsPrefix)));
+            pad = new[]
+            {
+                Tip(() => Pad.Icon(GameKey.Dpad, "-LR"), () => { ReadPad(); return CalendarL10n.T("pad_day"); }),
+                Tip(() => Pad.Icon(GameKey.Select), () => page.PadGroup != null ? LLBase.L("tip_unfold") : null),
+                Tip(() => Pad.Icon(GameKey.RightStickAsGameKey), () => page.CanScroll ? CalendarL10n.T("journal") : null),
+            };
+            foreach (PadAction a in pad) Pad.Register(a);
         }
+
+        /// <summary>Dica na barra da janela enquanto o calendário está aberto; os botões são lidos em <see cref="ReadPad"/>.</summary>
+        private PadAction Tip(Func<string> icon, Func<string> label) => new PadAction
+        {
+            Icon = icon, Label = nav => IsOpen && window != null && nav.gameObject == window.gameObject ? label() : null,
+            OnError = e => HudModule.Instance?.Guard.Report("CalendarTab", e, "controle"),
+        };
 
         private static readonly AccessTools.FieldRef<Dictionary<Type, LazyWidgetBase>> WindowsCache =
             AccessTools.StaticFieldRefAccess<Dictionary<Type, LazyWidgetBase>>(AccessTools.Field(typeof(LazyUI), "windowsCache"));
@@ -79,13 +101,14 @@ namespace GK2Hud.Calendar
 
         public void Dispose()
         {
+            foreach (PadAction a in pad) Pad.Unregister(a);
             try
             {
                 if (open && window != null && window.IsShown)
                 {
                     // Descarregado com o calendário aberto: devolve a janela à página nativa em que estava.
                     Close();
-                    AccessTools.Method(typeof(CharacterWindow), "SwitchPage").Invoke(window, new object[] { window.LastOpenedPage, false });
+                    SwitchPageM.Invoke(window, new object[] { window.LastOpenedPage, false });
                 }
             }
             catch (Exception ex) { HudModule.Log.LogWarning("calendário: restaurar a página nativa: " + ex.Message); }
@@ -135,6 +158,72 @@ namespace GK2Hud.Calendar
             CalendarTab t = Current;
             if (t != null && t.open && t.window == __instance) t.Close();
         }
+
+        // ---------------- controle ----------------
+
+        private static bool NextTabPrefix(CharacterWindow __instance, ref bool __result) => !StepTab(__instance, 1, ref __result);
+
+        private static bool PrevTabPrefix(CharacterWindow __instance, ref bool __result) => !StepTab(__instance, -1, ref __result);
+
+        /// <summary>O calendário fica depois da última aba nativa destravada e antes da primeira; no resto o jogo decide.</summary>
+        private static bool StepTab(CharacterWindow w, int dir, ref bool handled)
+        {
+            CalendarTab t = Current;
+            if (t == null || t.window != w || t.button == null || t.page == null) return false;
+            CharacterWindowData.CharPage first = EdgePage(w, 1), last = EdgePage(w, -1);
+            if (first == CharacterWindowData.CharPage.Undefined) return false;
+            if (!t.open && w.LastOpenedPage != (dir > 0 ? last : first)) return false;
+            if (LazyInput.IsGamepadActive) LazyAudio.PlayAndForget("tab_click");
+            if (t.open) SwitchPageM.Invoke(w, new object[] { dir > 0 ? first : last, false });
+            else t.OnClick();
+            return handled = true;
+        }
+
+        private static readonly System.Reflection.MethodInfo SwitchPageM = AccessTools.Method(typeof(CharacterWindow), "SwitchPage");
+        private static readonly AccessTools.FieldRef<CharacterWindow, Dictionary<CharacterWindowData.CharPage, LazyWidgetBase>> PagesRef =
+            AccessTools.FieldRefAccess<CharacterWindow, Dictionary<CharacterWindowData.CharPage, LazyWidgetBase>>("pages");
+
+        /// <summary>Primeira (1) ou última (-1) aba nativa destravada, na ordem do enum, como o LB/RB do jogo.</summary>
+        private static CharacterWindowData.CharPage EdgePage(CharacterWindow w, int dir)
+        {
+            int n = PagesRef(w).Count;
+            for (int i = dir > 0 ? 1 : n; i >= 1 && i <= n; i += dir)
+                if (!MainGame.Instance.GameSave.knowledgeSystem.IsCharTabLocked((CharacterWindowData.CharPage)i)) return (CharacterWindowData.CharPage)i;
+            return CharacterWindowData.CharPage.Undefined;
+        }
+
+        /// <summary>A barra nativa fala da página escondida: com o calendário aberto sobra o "Back", e as dicas dele entram pelo <see cref="Pad"/>.</summary>
+        private static bool PrintTipsPrefix(CharacterWindow __instance)
+        {
+            CalendarTab t = Current;
+            if (t == null || !t.open || t.window != __instance) return true;
+            TipsRef(__instance)?.Print(LazyGameKeyTip.Back());
+            return false;
+        }
+
+        private static readonly AccessTools.FieldRef<CharacterWindow, LazyButtonTipsStr> TipsRef =
+            AccessTools.FieldRefAccess<CharacterWindow, LazyButtonTipsStr>("lazyButtonTips");
+
+        /// <summary>Lê os botões antes da janela e tira do frame os que agiriam na página nativa escondida.</summary>
+        private void ReadPad()
+        {
+            int dx = Down(GameKey.DpadRight, GameKey.Right) ? 1 : Down(GameKey.DpadLeft, GameKey.Left) ? -1 : 0;
+            int dy = Down(GameKey.DpadDown, GameKey.Down) ? 1 : Down(GameKey.DpadUp, GameKey.Up) ? -1 : 0;
+            bool select = LazyInput.GetKeyDown(GameKey.Select);
+            foreach (GameKey k in Swallowed) Pad.ClearButton(k);
+            if (dx != 0 && page.StepSelected(dx)) LazyAudio.PlayAndForget("gui_hover_light");
+            else if (dy != 0 && page.StepGroup(dy)) LazyAudio.PlayAndForget("gui_hover_light");
+            else if (select && page.PadGroup != null) { LazyAudio.PlayAndForget("gui_click"); page.ToggleGroup(page.PadGroup); }
+            page.PadScroll(LazyInput.GetDirection2().y * Time.unscaledDeltaTime);
+        }
+
+        private static readonly GameKey[] Swallowed =
+        {
+            GameKey.DpadLeft, GameKey.DpadRight, GameKey.DpadUp, GameKey.DpadDown, GameKey.Left, GameKey.Right, GameKey.Up, GameKey.Down,
+            GameKey.Select, GameKey.ItemMove, GameKey.MoveAllItemsFromPlayer, GameKey.PrevSubTab, GameKey.NextSubTab,
+        };
+
+        private static bool Down(GameKey a, GameKey b) => LazyInput.GetKeyDown(a) || LazyInput.GetKeyDown(b);
 
         // ---------------- montagem ----------------
 
@@ -234,6 +323,11 @@ namespace GK2Hud.Calendar
             page.Show();
             nextRefresh = Time.unscaledTime + RefreshInterval;
             window.RefreshCharPageTabButtonParentContentFitter();
+            if (LazyInput.IsGamepadActive)
+            {
+                window.NavigationController.ReinitItems(focusOnFirstActive: false);   // solta o foco da página escondida
+                PrintTipsPrefix(window);
+            }
         }
 
         private void Close()
