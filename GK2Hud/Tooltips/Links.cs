@@ -80,6 +80,31 @@ namespace GK2Hud.Tooltips
             return res;
         }
 
+        /// <summary>O termo linha a linha (um nome que quebra ocupa duas), em px de tela.</summary>
+        public static List<Rect> Lines(Transform root, string link, Rect whole)
+        {
+            var res = new List<Rect>();
+            foreach (TMP_Text tmp in root.GetComponentsInChildren<TMP_Text>())
+            {
+                if (!tmp.isActiveAndEnabled || !HasLinks(tmp.text)) continue;
+                for (int i = 0; i < tmp.textInfo.linkCount; i++)
+                {
+                    TMP_LinkInfo li = tmp.textInfo.linkInfo[i];
+                    if (li.GetLinkID() != link || TermRect(tmp, li.linkTextfirstCharacterIndex, li.linkTextLength) != whole) continue;
+                    int from = li.linkTextfirstCharacterIndex, end = from + li.linkTextLength;
+                    for (int c = from; c <= end; c++)
+                    {
+                        if (c < end && tmp.textInfo.characterInfo[c].lineNumber == tmp.textInfo.characterInfo[from].lineNumber) continue;
+                        Rect r = TermRect(tmp, from, c - from);
+                        if (r.width > 0f) res.Add(r);
+                        from = c;
+                    }
+                    return res;
+                }
+            }
+            return res;
+        }
+
         private static Rect TermRect(TMP_Text tmp, int first, int len)
         {
             TMP_CharacterInfo[] ci = tmp.textInfo.characterInfo;

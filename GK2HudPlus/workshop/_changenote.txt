@@ -1,10 +1,12 @@
-0.8.2
-Controller support: calendar, tooltips, item picker and map.
-- Map: LT/RT zoom. The left stick moves the game's cursor: A on a yellow arrow looks inside, A on a door goes through, A on an object shows its details, B goes one step back. The right stick moves the view.
-- Calendar: LB/RB now reach the tab. D-pad or left stick changes the day, A opens and closes a journal group, right stick scrolls.
-- Item tooltips: press the right stick to open the details (recipe, uses, costs) in place.
-- Item picker: Y changes the sort order.
-- Zombie perk refund: X on a bought perk.
-- The button bar at the bottom of the window shows all of this with the game's own icons for your controller (Xbox, PlayStation, Switch).
+0.9.0
+Full controller support. Thanks to the player who asked for it!
+- Right stick: outside the windows it moves a pointer. Rest it on a craft, a garden bed or a body, on the day medallion or on the energy and insanity bars, like you would with a mouse. Press the stick to pin the tooltip and open its details, B closes it.
+- Calendar: LB/RB reach the tab. D-pad or left stick changes the day, A opens and closes a journal group, right stick scrolls.
+- Map: LT/RT zoom. Left stick moves the game's cursor: A on a yellow arrow looks inside, A on a door goes through, A on an object shows its details, B goes one step back. Right stick moves the view.
+- Item tooltips: press the right stick to open the details in place. Hold it to walk through the highlighted names and open them.
+- Story Tree: hold A on a quest to read how you got there. A short press still opens the game's own window.
+- Item picker: Y changes the sort order. Zombie perk refund: X on a bought perk.
+- The button bar at the bottom of the window shows all of this with the game's own icons for your controller (Xbox, PlayStation, Switch). A ring around a button means "hold".
+- The mod's menu explains each feature with your controller's buttons, and no longer loses the selected row when you turn something on or off.
 - Pause menu: the reason why Save is blocked now shows with a controller, and the menu no longer opens without a selected button.
-Still mouse only: tooltips in the world, the week popup and the energy and insanity numbers on hover. They come next.
+- Story Tree: with a controller the game could open the tree with its quests missing until you moved. Fixed while the mod is on.

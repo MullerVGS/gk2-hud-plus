@@ -1,6 +1,7 @@
 # Bateria do gk2 update: cada linha roda um cenário no green com o save de teste carregado.
 # cenário [CONSTANTE=valor ...] | regex esperada no resultado (ou log:regex no log do jogo) | nome do print (vazio = sem print)
 # As constantes trocam `const`/`static` do cenário (texto vira string entre aspas automaticamente).
+docs/cenarios/controle.cs ACAO=mouse | \AOK gamepad=False |
 docs/cenarios/fechar-janelas.cs | fechadas |
 docs/cenarios/hud-exterior-dia.cs | zona yard |
 tools/update/preparar.cs | inventário preparado |
@@ -64,6 +65,14 @@ docs/cenarios/controle.cs ACAO=vista | \AOK | controle-vista
 docs/cenarios/controle.cs ACAO=vista-fim | \AOK |
 docs/cenarios/controle.cs ACAO=marcos | \AOK | controle-marcos
 docs/cenarios/controle.cs ACAO=mouse | \AOK |
+docs/cenarios/controle.cs ACAO=termos | \AOK |
+docs/cenarios/controle.cs ACAO=historia | \AOK |
+docs/cenarios/fechar-janelas.cs | fechadas |
+docs/cenarios/controle.cs ACAO=menu | \AOK |
+docs/cenarios/hud-exterior-dia.cs | zona yard |
+docs/cenarios/controle.cs ACAO=cursor | \AOK |
+docs/cenarios/controle.cs ACAO=cursor ETAPA=mundo | \AOK | controle-cursor
+docs/cenarios/gk2hud-fechar.cs | antes |
 docs/cenarios/controle.cs ACAO=pausa | \AOK | controle-pausa
 docs/cenarios/fechar-janelas.cs | fechadas |
 docs/cenarios/controle.cs ACAO=mouse | \AOK |

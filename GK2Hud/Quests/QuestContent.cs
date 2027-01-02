@@ -53,7 +53,7 @@ namespace GK2Hud.Quests
                 foreach (string l in lines.Take(MaxEarlier)) list.Add(Text(l, s.Small, TextAlignmentOptions.Center));
                 if (lines.Count > MaxEarlier) list.Add(Text(QuestL10n.N("more", lines.Count - MaxEarlier), s.Small, TextAlignmentOptions.Center));
             }
-            if (hint && npc != null)
+            if (hint && npc != null && !GK2Shared.Pad.Active)   // no controle a barra da janela diz o que dá para fazer
             {
                 list.Add(new UITooltipSeparatorWidgetData());
                 list.Add(Text(QuestL10n.T("about", npc), s.Small, TextAlignmentOptions.Center));

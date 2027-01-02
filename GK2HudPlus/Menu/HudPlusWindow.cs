@@ -211,10 +211,17 @@ namespace GK2HudPlus.Menu
 
         private void OnHostChanged() => dirty = true;
 
+        private bool padShown;
+
         protected override void Update()
         {
             if (!ready) return;
             base.Update();
+            if (padShown != Pad.Active)
+            {
+                padShown = Pad.Active;
+                ShowPreview(shown);   // a descrição troca o mouse pelo botão do controle, e de volta
+            }
             if (dirty && IsShown)
             {
                 dirty = false;
@@ -226,6 +233,7 @@ namespace GK2HudPlus.Menu
         internal void Refresh(bool keepScroll)
         {
             Vector2 pos = listContent.anchoredPosition;
+            string focused = FocusedRow();
             rows.Clear();
             for (int i = listContent.childCount - 1; i >= 0; i--)
             {
@@ -249,8 +257,26 @@ namespace GK2HudPlus.Menu
             listScroll.StopMovement();
             if (keepScroll) listContent.anchoredPosition = pos;
             else listScroll.verticalNormalizedPosition = 1f;
-            if (LazyInput.IsGamepadActive) GamepadNavigationController.ReinitItems(focusOnFirstActive: false);
+            if (LazyInput.IsGamepadActive)
+            {
+                GamepadNavigationController.ReinitItems(focusOnFirstActive: false);
+                // As linhas são novas: o foco volta à que acabou de mudar, sem rolar a lista.
+                if (focused != null && rows.TryGetValue(focused, out UISwitchButton row) && row.TryGetComponent(out GamepadNavigationItem item))
+                {
+                    if (listAutoScroll != null) listAutoScroll.SkipNextAutoscroll = true;
+                    GamepadNavigationController.SetFocusedItem(item);
+                }
+            }
             ShowPreview(shown != null && host.Features.Contains(shown) ? shown : top.FirstOrDefault());
+        }
+
+        private string FocusedRow()
+        {
+            GamepadNavigationItem item = LazyInput.IsGamepadActive ? GamepadNavigationController.FocusedItem : null;
+            if (item == null) return null;
+            foreach (KeyValuePair<string, UISwitchButton> r in rows)
+                if (r.Value != null && r.Value.GetComponent<GamepadNavigationItem>() == item) return r.Key;
+            return null;
         }
 
         /// <summary>Linha sob o mouse (ou focada no controle) vira o assunto do painel.</summary>

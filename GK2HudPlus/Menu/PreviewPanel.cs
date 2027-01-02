@@ -110,7 +110,9 @@ namespace GK2HudPlus.Menu
         {
             if (f == null) return;
             title.text = f.Name;
-            caption.text = extra == null ? f.Description : f.Description + "\n" + extra;
+            string description = MenuText.Describe(f);
+            caption.lineSpacing = description.Contains("_push") ? 40f : 0f;   // o ícone de apertar o analógico é mais alto que a linha
+            caption.text = extra == null ? description : description + "\n" + extra;
             // Opção sem clipe próprio mostra o da funcionalidade dona.
             string id = f.Id;
             string path = Path.Combine(dir, id + ".webm");

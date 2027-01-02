@@ -94,7 +94,7 @@ namespace GK2Hud.World
         private void Tick()
         {
             float now = Time.unscaledTime;
-            Vector2 mouse = VirtualMouse ?? (Vector2)Input.mousePosition;
+            Vector2 mouse = PadCursor.At(VirtualMouse);
             if ((mouse - stillAnchor).sqrMagnitude > MoveThreshold * MoveThreshold)
             {
                 stillAnchor = mouse;
@@ -160,7 +160,7 @@ namespace GK2Hud.World
             dismissed = false;
         }
 
-        /// <summary>Gameplay livre com mouse: sem janela, sem gamepad, sem cutscene/diálogo/sono, sem mira/ataque, sem construir nem carregar objeto para plantar/colocar.</summary>
+        /// <summary>Gameplay livre com ponteiro (mouse ou o <see cref="PadCursor"/>): sem janela, sem cutscene/diálogo/sono, sem mira/ataque, sem construir nem carregar objeto para plantar/colocar.</summary>
         private static bool Ready()
         {
             // Na abertura do jogo (antes de existir partida) algum getter abaixo lança NRE: não é erro, só "não pronto".
@@ -170,7 +170,7 @@ namespace GK2Hud.World
 
         private static bool ReadyUnsafe()
         {
-            if (LazyInput.IsGamepadActive) return false;
+            if (LazyInput.IsGamepadActive && !PadCursor.Visible) return false;
             MainGame game = MainGame.Instance;
             PlayerController pc = MainGame.PlayerController;
             if (game == null || game.GameSave == null || pc == null || MainGame.PlayerData == null) return false;

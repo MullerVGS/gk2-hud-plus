@@ -131,13 +131,15 @@ The button bar at the bottom of each window shows what is available, with the ga
 
 | Where | Buttons |
 | --- | --- |
-| Item tooltips | press the right stick: details in place |
+| Outside the windows | right stick moves a pointer (world, day medallion, bars); press it to pin the tooltip with its details, B closes |
+| Item tooltips | press the right stick: details in place; hold it: walk through the highlighted names with the D-pad, A opens one, B goes back |
+| Story Tree | hold A on a quest: how you got there |
 | Map | LT/RT zoom, left stick moves the game's cursor, A looks inside, goes through a door or shows details, B goes one step back, right stick moves the view |
 | Calendar tab | LB/RB reach it; D-pad or left stick changes the day, A opens a journal group, right stick scrolls |
 | Item picker | Y changes the sort order |
 | Zombie perks | X refunds the focused perk |
 
-Tooltips in the world and the week popup still need a mouse.
+A ring around a button in the bar means "hold": it fills while the button is down.
 
 ## Install
 

@@ -48,7 +48,7 @@ namespace GK2Hud
             Host = host;
             Log = host.Log;
             Instance = this;
-            host.Module("hud", leakSweeper.Tick, () => { TextStyles.Dispose(); if (Instance == this) Instance = null; });
+            host.Module("hud", () => { leakSweeper.Tick(); PadCursor.Tick(); }, () => { PadCursor.Dispose(); TextStyles.Dispose(); if (Instance == this) Instance = null; });
             ConfigFile cfg = host.Config;
 
             // ---- Tooltips

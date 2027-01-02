@@ -49,7 +49,7 @@ namespace GK2Hud.Calendar
             harmony.Patch(AccessTools.DeclaredMethod(typeof(CharacterWindow), "PrintTips", new[] { typeof(GamepadNavigationItem) }), prefix: new HarmonyMethod(typeof(CalendarTab), nameof(PrintTipsPrefix)));
             pad = new[]
             {
-                Tip(() => Pad.Icon(GameKey.Dpad, "-LR"), () => { ReadPad(); return CalendarL10n.T("pad_day"); }),
+                Tip(() => Pad.Icon(GameKey.Dpad, "-LR"), () => CalendarL10n.T("pad_day"), ReadPad),
                 Tip(() => Pad.Icon(GameKey.Select), () => page.PadGroup != null ? LLBase.L("tip_unfold") : null),
                 Tip(() => Pad.Icon(GameKey.RightStickAsGameKey), () => page.CanScroll ? CalendarL10n.T("journal") : null),
             };
@@ -57,9 +57,9 @@ namespace GK2Hud.Calendar
         }
 
         /// <summary>Dica na barra da janela enquanto o calendário está aberto; os botões são lidos em <see cref="ReadPad"/>.</summary>
-        private PadAction Tip(Func<string> icon, Func<string> label) => new PadAction
+        private PadAction Tip(Func<string> icon, Func<string> label, Action poll = null) => new PadAction
         {
-            Icon = icon, Label = nav => IsOpen && window != null && nav.gameObject == window.gameObject ? label() : null,
+            Icon = icon, Poll = poll, Label = nav => IsOpen && window != null && nav.gameObject == window.gameObject ? label() : null,
             OnError = e => HudModule.Instance?.Guard.Report("CalendarTab", e, "controle"),
         };
 

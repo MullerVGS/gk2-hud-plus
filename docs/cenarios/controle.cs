@@ -2,7 +2,9 @@
 // (LB/RB passam pela aba; dias, grupos e rolagem), "perk" (X pede o refund), "escolha" (Y troca a ordem; precisa da
 // escolha de itens aberta), "pausa" (motivo do Save bloqueado no foco), "mapa" (cursor, LT/RT, A na setinha da igreja; termina na vista do interior),
 // "vista" (com a vista aberta: andar, detalhe, porta, B até o mapa; termina no mundo aberto pelo RT), "vista-fim" (B até o mapa), "marcos" (o
-// mapa dos marcos: direcional escolhe um, RT até o mundo e A lá dentro não teleporta) ou "mouse" (fecha a escolha de itens e o mapa dos marcos e volta ao mouse). O modo controle fica
+// mapa dos marcos: direcional escolhe um, RT até o mundo e A lá dentro não teleporta), "termos" (segurar o analógico direito entra nos termos
+// do tooltip), "historia" (segurar A abre a página na árvore), "menu" (menu do HUD+ inteiro pelo controle), "cursor"
+// (analógico direito fora das janelas: mundo, medalhão e barras; precisa do hud-exterior-dia.cs) ou "mouse" (fecha a escolha de itens e o mapa dos marcos e volta ao mouse). O modo controle fica
 // ligado no fim, para o print. O resultado começa com OK ou FALHOU.
 using System.Collections;
 using System.Linq;
@@ -15,6 +17,7 @@ public static class Snippet
 {
     const string ACAO = "item";
     const string ITEM = "";
+    const string ETAPA = "";   // para prints: "dentro" (termos, historia, menu), "inicio" (menu), "medalhao" ou "mundo" (cursor)
 
     static readonly StringBuilder log = new StringBuilder();
     static bool ok = true;
@@ -38,7 +41,7 @@ public static class Snippet
             yield break;
         }
         PadSim.On();
-        IEnumerator body = ACAO == "item" ? Item() : ACAO == "calendario" ? Calendar() : ACAO == "perk" ? Perk() : ACAO == "escolha" ? Picker() : ACAO == "mapa" ? Map() : ACAO == "vista" ? View() : ACAO == "vista-fim" ? ViewEnd() : ACAO == "marcos" ? Milestones() : Pause();
+        IEnumerator body = ACAO == "item" ? Item() : ACAO == "calendario" ? Calendar() : ACAO == "perk" ? Perk() : ACAO == "escolha" ? Picker() : ACAO == "mapa" ? Map() : ACAO == "vista" ? View() : ACAO == "vista-fim" ? ViewEnd() : ACAO == "marcos" ? Milestones() : ACAO == "termos" ? Terms() : ACAO == "historia" ? Story() : ACAO == "menu" ? Menu() : ACAO == "cursor" ? StickCursor() : Pause();
         // Etapas aninhadas andam aqui, e não na ponte: exceção numa delas vira falha em vez de travar o pedido.
         var steps = new System.Collections.Generic.Stack<IEnumerator>();
         steps.Push(body);
@@ -304,6 +307,188 @@ public static class Snippet
         yield return PadSim.Press(GamepadButton.A, 25);
         Check("A abre e fecha o detalhe (" + basic + " → " + full + ")", full != basic && TipContent() == basic);
         yield return PadSim.Press(GamepadButton.A, 25);   // aberto, para o print
+    }
+
+    // ---------- termos, história, menu e cursor ----------
+
+    static object Tips() => Demo.Hud("Tooltips");
+    static string TipsState() => (string)AccessTools.Method(Tips().GetType(), "Describe").Invoke(Tips(), null);
+    static int Pinned() => ((ICollection)AccessTools.Field(AccessTools.Field(Tips().GetType(), "Stack").GetValue(Tips()).GetType(), "Pinned").GetValue(AccessTools.Field(Tips().GetType(), "Stack").GetValue(Tips()))).Count;
+    static bool Ring(Component w, out float fill)
+    {
+        var t = w.GetComponentsInChildren<Transform>(false).FirstOrDefault(x => x.name == "GK2Shared.PadRing");
+        fill = t != null ? t.GetChild(0).GetComponent<UnityEngine.UI.Image>().fillAmount : -1f;
+        return t != null;
+    }
+
+    static IEnumerator Terms()
+    {
+        CharacterWindow w = Window();
+        yield return Wait(10);
+        Page(w, CharacterWindowData.CharPage.Main);
+        yield return Wait(15);
+        var cell = w.GetComponentsInChildren<UIItemCell>(false).FirstOrDefault(c => c.GamepadNavigationItem != null && c.DisplayingItem != null && !c.DisplayingItem.IsEmpty && c.DisplayingItem.Definition.isTool);
+        w.NavigationController.SetFocusedItem(cell.GamepadNavigationItem);
+        yield return Wait(30);
+        log.Append(" " + cell.DisplayingItem.id + " barra=" + PadSim.Bar(w));
+        Check("anel à mostra", Ring(w, out float f0) && f0 == 0f);
+        yield return PadSim.Press(GamepadButton.RStick, 25);
+        Check("toque abre o detalhe e não entra nos termos", Pinned() == 0 && TipHeight() > 130f);
+        yield return PadSim.Press(GamepadButton.RStick, 25);
+        yield return PadSim.Hold(GamepadButton.RStick, 0.25f, 0);
+        Ring(w, out float half);
+        Check("anel enche (" + half.ToString("0.00") + ")", half > 0.2f && half < 0.9f);
+        yield return Wait(20);
+        if (TipHeight() > 130f) yield return PadSim.Press(GamepadButton.RStick, 25);
+        yield return PadSim.Hold(GamepadButton.RStick, 0.8f, 25);
+        string s1 = TipsState();
+        Check("segurar entra nos termos", Pinned() == 1 && s1.Contains("transient=GK2Hud_Transient"));
+        log.Append(" barra=" + PadSim.Bar(w));
+        yield return PadSim.Press(GamepadButton.A, 25);
+        Check("A entra na bolha do termo (" + Pinned() + ")", Pinned() == 2);
+        string before = TipsState();
+        yield return PadSim.Press(GamepadButton.DRight, 25);
+        Check("direcional troca o termo", TipsState() != before);
+        Check("janela e aba não mudaram", w.IsShown && w.LastOpenedPage == CharacterWindowData.CharPage.Main);
+        if (ETAPA == "dentro") yield break;
+        yield return PadSim.Press(GamepadButton.B, 25);
+        Check("B volta uma bolha", Pinned() == 1 && w.IsShown);
+        yield return PadSim.Press(GamepadButton.B, 25);
+        Check("B sai e o tooltip volta", Pinned() == 0 && w.IsShown && TipHeight() > 0f);
+    }
+
+    static IEnumerator Story()
+    {
+        CharacterWindow w = Window();
+        yield return Wait(10);
+        Page(w, CharacterWindowData.CharPage.QuestTree);
+        yield return Wait(40);
+        object q = Demo.Hud("Quests");
+        string State() => (string)AccessTools.Method(q.GetType(), "Describe").Invoke(q, null);
+        log.Append(" barra=" + PadSim.Bar(w));
+        Check("anel na barra", Ring(w, out _));
+        yield return PadSim.Hold(GamepadButton.A, 0.9f, 40);
+        Check("segurar A abre a página", !State().Contains("selected=-") && Pinned() >= 1);
+        var info = LazyUI.GetWindow<UIQuestInfoWindow>();
+        Check("sem a janela do jogo", !info.IsShown);
+        if (ETAPA == "dentro") yield break;
+        yield return PadSim.Press(GamepadButton.B, 40);
+        Check("B fecha a página e mantém a janela", State().Contains("selected=-") && w.IsShown);
+        yield return PadSim.Press(GamepadButton.A, 30);
+        Check("toque no A abre a janela do jogo", info.IsShown);
+        if (info.IsShown) { yield return PadSim.Press(GamepadButton.B, 30); if (info.IsShown) info.Close(); }
+    }
+
+    static IEnumerator Menu()
+    {
+        var p = LazyUI.GetWindow<UIGamePauseWindow>();
+        p.Open(null);
+        yield return Wait(30);
+        var nav = p.GetComponent<GamepadNavigationController>();
+        for (int i = 0; i < 12 && nav.FocusedItem?.name != "GK2HudPlus_Menu"; i++) yield return PadSim.Press(GamepadButton.DDown, 8);
+        Check("direcional chega ao botão do HUD+", nav.FocusedItem?.name == "GK2HudPlus_Menu");
+        yield return PadSim.Press(GamepadButton.A, 40);
+        var win = Object.FindObjectsByType<LazyWidgetBase>(FindObjectsSortMode.None).FirstOrDefault(x => x.GetType().Name == "HudPlusWindow");
+        Check("A abre o menu", win != null && win.gameObject.activeInHierarchy);
+        if (win == null) yield break;
+        var n = win.GetComponent<GamepadNavigationController>();
+        string Caption() => ((TMPro.TMP_Text)AccessTools.Field(AccessTools.Field(win.GetType(), "preview").GetValue(win).GetType(), "caption").GetValue(AccessTools.Field(win.GetType(), "preview").GetValue(win))).text;
+        string Row() => n.FocusedItem != null ? n.FocusedItem.name : "-";
+        log.Append(" primeiro=" + Row() + " '" + Caption() + "'");
+        Check("descrição com ícone do controle", Caption().Contains("<sprite"));
+        if (ETAPA == "inicio") yield break;
+        string first = Row(), c0 = Caption();
+        yield return PadSim.Press(GamepadButton.DDown, 10);
+        Check("direcional desce e troca a prévia", Caption() != c0);
+        object host = AccessTools.Field(win.GetType(), "host").GetValue(win);
+        string On() => string.Join("", ((IEnumerable)Demo.Prop(host, "Features")).Cast<object>().Select(f => ((BepInEx.Configuration.ConfigEntry<bool>)AccessTools.Field(f.GetType(), "Toggle").GetValue(f)).Value ? "1" : "0"));
+        string on = On();
+        yield return PadSim.Press(GamepadButton.DRight, 20);
+        string off = On();
+        yield return PadSim.Press(GamepadButton.DLeft, 20);
+        if (On() != on) yield return PadSim.Press(GamepadButton.DRight, 20);
+        Check("direita/esquerda liga e desliga e volta (" + on + " " + off + " " + On() + ")", off != on && On() == on);
+        Check("foco continua na linha", n.FocusedItem != null && Caption() != c0);
+        int seen = 0;
+        string last = "";
+        for (int i = 0; i < 30; i++)
+        {
+            yield return PadSim.Press(GamepadButton.DDown, 5);
+            if (Caption() == last) break;
+            last = Caption();
+            seen++;
+        }
+        Check("chega ao fim da lista (" + seen + " linhas, '" + last + "')", seen > 12);
+        if (ETAPA == "dentro") yield break;
+        yield return PadSim.Press(GamepadButton.B, 30);
+        Check("B fecha e volta à pausa", p.IsShown && !win.gameObject.activeInHierarchy);
+        p.Close();
+    }
+
+    static string Where() { var t = Demo.Plugin.GetType().Assembly.GetType("GK2Hud.PadCursor"); return AccessTools.Property(t, "Visible").GetValue(null) + "@" + AccessTools.Field(t, "pos").GetValue(null); }
+    static Vector2 Pos() => (Vector2)AccessTools.Field(Demo.Plugin.GetType().Assembly.GetType("GK2Hud.PadCursor"), "pos").GetValue(null);
+
+    /// <summary>Leva o cursor ao ponto só com o analógico.</summary>
+    static IEnumerator Steer(Vector2 to)
+    {
+        PadSim.SetRightStick((to - Pos()).normalized);
+        yield return null;
+        yield return null;
+        for (int i = 0; i < 240 && (to - Pos()).magnitude >= 8f; i++)
+        {
+            Vector2 d = to - Pos();
+            PadSim.SetRightStick(d.normalized * Mathf.Clamp(d.magnitude / 300f, 0.25f, 1f));
+            yield return null;
+        }
+        PadSim.SetRightStick(Vector2.zero);
+        yield return null;
+        log.Append(" · cursor a " + (to - Pos()).magnitude.ToString("0") + " px do alvo");
+    }
+
+    static IEnumerator StickCursor()
+    {
+        foreach (string f in new[] { "Tooltips", "HudInfo", "WorldHover", "Wheel" }) AccessTools.Property(Demo.Hud(f).GetType(), "VirtualMouse").SetValue(Demo.Hud(f), null);
+        if (Pinned() > 0) yield return PadSim.Press(GamepadButton.B, 10);
+        yield return PadSim.LeftStick(Vector2.down, 2);
+        Check("escondido antes de mexer", Where().StartsWith("False"));
+        yield return PadSim.RightStick(Vector2.right, 10);
+        Check("aparece com o analógico (" + Where() + ")", Where().StartsWith("True"));
+        var drawn = Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None).FirstOrDefault(c => c.name == "GK2Hud_PadCursor");
+        Check("desenhado acima do HUD", drawn != null && drawn.sortingOrder > 600);
+        var wheel = (RectTransform)AccessTools.Field(Demo.Hud("Wheel").GetType(), "wheel").GetValue(Demo.Hud("Wheel"));
+        if (ETAPA != "mundo")
+        {
+            yield return Steer(wheel.TransformPoint(wheel.rect.center));
+            yield return Wait(60);
+            Check("popup da semana no medalhão", TipContent().Length > 0);
+            if (ETAPA == "medalhao") yield break;
+            var bar = (RectTransform)AccessTools.Field(Demo.Hud("HudInfo").GetType(), "barRect").GetValue(Demo.Hud("HudInfo"));
+            yield return Steer(bar.TransformPoint(bar.rect.center));
+            yield return Wait(25);
+            string hud = (string)AccessTools.Method(Demo.Hud("HudInfo").GetType(), "Describe").Invoke(Demo.Hud("HudInfo"), null);
+            Check("números nas barras", hud.Contains("ativo=True"));
+        }
+        object world = Demo.Hud("WorldHover"), targets = AccessTools.Field(world.GetType(), "Targets").GetValue(world);
+        string Target() => (string)AccessTools.Method(world.GetType(), "Describe").Invoke(world, null);
+        bool found = false;
+        foreach (object t in ((IEnumerable)Demo.Prop(targets, "All")).Cast<object>().ToList())
+        {
+            var r = (Rect)AccessTools.Field(t.GetType(), "BodyRect").GetValue(t);
+            if (r.width <= 0f || r.center.x < 300 || r.center.x > 1700 || r.center.y < 200 || r.center.y > 800) continue;
+            yield return Steer(r.center);
+            yield return Wait(60);
+            if (!Target().Contains("showing=True")) continue;
+            found = true;
+            break;
+        }
+        Check("tooltip no mundo (" + Target().Split(' ')[0] + ")", found);
+        yield return PadSim.Press(GamepadButton.RStick, 30);
+        Check("apertar fixa a bolha com detalhe", Pinned() == 1);
+        if (ETAPA == "mundo") yield break;
+        yield return PadSim.Press(GamepadButton.B, 20);
+        Check("B fecha", Pinned() == 0);
+        yield return PadSim.LeftStick(Vector2.down, 50);
+        Check("some ao andar (" + Where() + ")", Where().StartsWith("False"));
     }
 
     static IEnumerator Milestones()

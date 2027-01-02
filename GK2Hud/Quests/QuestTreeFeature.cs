@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using BepInEx.Configuration;
 using GK2Hud.Tooltips;
+using GK2Shared;
 using HarmonyLib;
 using LazyBearTechnology;
 using TMPro;
@@ -16,6 +17,8 @@ namespace GK2Hud.Quests
     /// acoplada, mesma moldura dos tooltips) com as poses do caminho, como o jogador chegou ali e o que vale agora; o
     /// fio do nó (o que veio antes e o que sai dele) fica aceso e o resto da árvore apaga. Plaquinha com o nome do NPC
     /// só no fio aceso (sem nó escolhido: só nas quests em andamento). Só leitura.
+    /// Controle: o toque no A continua abrindo a janela do jogo; segurar abre a página no nó em foco (ou a fecha, no mesmo
+    /// nó) e B a fecha antes de fechar a janela.
     /// </summary>
     internal sealed class QuestTreeFeature : IDisposable
     {
@@ -64,6 +67,8 @@ namespace GK2Hud.Quests
         private Vector2 downAt;
         private bool downOnBackground;
 
+        private readonly PadAction[] pad;
+
         private TextStyle labelStyle;
         private Sprite plateSprite;
         private bool styleSearched;
@@ -79,10 +84,50 @@ namespace GK2Hud.Quests
             harmony.Patch(AccessTools.Method(p, "OnQuestClicked"), prefix: new HarmonyMethod(me, nameof(PreClicked)));
             harmony.Patch(AccessTools.Method(p, nameof(QuestTreePageWidget.Display)), postfix: new HarmonyMethod(me, nameof(PostDisplay)));
             DestroyLabels();
+            Action<Exception> fail = e => HudModule.Instance?.Guard.Report("Quests", e, "controle");
+            pad = new[]
+            {
+                new PadAction
+                {
+                    Key = GameKey.Select, Icon = () => Pad.Icon(GameKey.Select), Hold = HoldSeconds, OnError = fail,
+                    Label = nav => InPage(nav) && TooltipFeature.Current != null && Focused(nav) != null ? Calendar.CalendarL10n.T("journal") : null,
+                    Press = () => Select(Focused(Nav)), Tap = () => Nav.SelectFocusedItem(),
+                },
+                new PadAction
+                {
+                    Key = GameKey.Back, Icon = () => "", OnError = fail,
+                    Label = nav => InPage(nav) && selected != null ? "" : null, Press = () => Close(animate: true),
+                },
+            };
+            foreach (PadAction a in pad) Pad.Register(a);
         }
+
+        private const float HoldSeconds = 0.6f;
+
+        private GamepadNavigationController Nav => page.GetComponentInParent<GamepadNavigationController>();
+
+        /// <summary>
+        /// Quest do nó em foco no controle. Os nós são virtualizados: ao rolar, o jogo troca o desenho do nó sem refazer o
+        /// foco, então o hover não serve de fonte. Na primeira abertura ele também esquece de desenhar os nós à vista até a
+        /// lista rolar; com o foco num nó vazio, a lista é conferida de novo.
+        /// </summary>
+        private QuestData Focused(GamepadNavigationController nav)
+        {
+            GamepadNavigationItem item = nav.FocusedItem;
+            LazyScrollableElement el = item != null ? item.GetComponent<LazyScrollableElement>() : null;
+            if (el == null) return null;
+            if (el.Widget == null) ScrollRef(page)?.CheckVisibility();
+            var w = el.Widget as QuestTreeElementWidget;
+            if (w == null) return null;
+            if (w != hovered) Hover(w);
+            return QuestOf(w);
+        }
+
+        private bool InPage(GamepadNavigationController nav) => page != null && page.gameObject.activeInHierarchy && page.transform.IsChildOf(nav.transform);
 
         public void Dispose()
         {
+            foreach (PadAction a in pad) Pad.Unregister(a);
             HideTooltip();
             Close(animate: false);
             foreach (CanvasGroup g in dimGroups) if (g != null) UnityEngine.Object.Destroy(g);
@@ -200,7 +245,7 @@ namespace GK2Hud.Quests
         /// <summary>Clique solto no fundo da árvore (sem arrastar, fora de nó e da página) fecha a página.</summary>
         private void BackgroundClick()
         {
-            if (selected == null || scrollView == null) return;
+            if (selected == null || scrollView == null || Pad.Active) return;
             Vector2 mouse = TooltipFeature.Current?.VirtualMouse ?? (Vector2)Input.mousePosition;
             if (Input.GetMouseButtonDown(0))
             {
@@ -228,7 +273,7 @@ namespace GK2Hud.Quests
 
         private void Hover(QuestTreeElementWidget w)
         {
-            if (LazyInput.IsGamepadActive || !InTree(w) || QuestOf(w) == null) return;
+            if (!InTree(w) || QuestOf(w) == null) return;
             if (page == null) page = w.GetComponentInParent<QuestTreePageWidget>();
             hovered = w;
             target = (RectTransform)w.transform;

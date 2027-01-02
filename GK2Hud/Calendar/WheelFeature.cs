@@ -105,7 +105,7 @@ namespace GK2Hud.Calendar
             float now = Time.unscaledTime;
             if (!EnsureAttached()) { HideOwn(); return; }
             if (!showing) WeekStrip.WarmUp(0.5);   // arte dos cartões decodificada aos poucos, antes do primeiro popup
-            Vector2 mouse = VirtualMouse ?? (Vector2)Input.mousePosition;
+            Vector2 mouse = PadCursor.At(VirtualMouse);
             if ((mouse - stillAnchor).sqrMagnitude > MoveThreshold * MoveThreshold)
             {
                 stillAnchor = mouse;
@@ -168,9 +168,11 @@ namespace GK2Hud.Calendar
         private bool Usable()
         {
             return LazyWindowsStackController.ActiveWindow == null && !LazyWindowsStackController.HasAnyModalWindowOpened
-                && !LazyInput.IsGamepadActive && (VirtualMouse.HasValue || Cursor.visible)
+                && PadCursor.Usable(VirtualMouse)
                 && wheel != null && wheel.gameObject.activeInHierarchy && CalendarModel.Ready;
         }
+
+        internal bool IsProxy(RectTransform rt) => rt != null && rt == proxy;
 
         /// <summary>Sigilo sob o mouse (day_*), "week" no resto do medalhão, null fora.</summary>
         private string Pick(Vector2 mouse)

@@ -332,9 +332,9 @@ namespace GK2Hud.Hud
                 case HudNumbersMode.Always: return true;
                 case HudNumbersMode.Off: return false;
             }
-            // Hover: só com mouse de verdade em uso (sem janela por cima, sem gamepad, cursor visível). O cursor some
+            // Hover: só com um ponteiro à mostra (mouse ou o cursor do controle) e sem janela por cima. O cursor some
             // sozinho após 4 s parado em gameplay (CursorController.mouseAutohideTime); no teste o mouse virtual manda.
-            bool usable = LazyWindowsStackController.ActiveWindow == null && !LazyInput.IsGamepadActive && (VirtualMouse.HasValue || Cursor.visible);
+            bool usable = LazyWindowsStackController.ActiveWindow == null && PadCursor.Usable(VirtualMouse);
             if (!usable)
             {
                 lastOver = float.NegativeInfinity;
@@ -346,7 +346,7 @@ namespace GK2Hud.Hud
 
         private bool MouseOverBar()
         {
-            Vector2 mouse = VirtualMouse ?? (Vector2)Input.mousePosition;
+            Vector2 mouse = PadCursor.At(VirtualMouse);
             return Contains(barRect, mouse) || Contains(energyIconRect, mouse) || Contains(insanityIconRect, mouse);
         }
 

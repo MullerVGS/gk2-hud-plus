@@ -6,6 +6,7 @@ using GK2Shared;
 using HarmonyLib;
 using LazyBearTechnology;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace GK2Hud.Tooltips
 {
@@ -44,7 +45,7 @@ namespace GK2Hud.Tooltips
         private HashSet<int> escKeys;
 
         // Controle: sem ponteiro não há o que fixar; o detalhe abre no lugar e vale enquanto o foco não sai do item.
-        private readonly PadAction details;
+        private readonly PadAction[] pad;
         private object[] lastArgs;
         private bool lastHasMore;
         private RectTransform expandedTarget;
@@ -67,18 +68,13 @@ namespace GK2Hud.Tooltips
             LazyWindowsStackController.OnWindowOpened += OnWindowChanged;
             LazyWindowsStackController.OnWindowClosed += OnWindowChanged;
             MainGame.OnGoToMainMenu += OnGoToMainMenu;
-            details = new PadAction
-            {
-                Key = GameKey.RightStick, Icon = Pad.PushRight, Press = ToggleDetails,
-                Label = nav => CanExpand(nav) ? LLBase.L("tip_unfold") : null,
-                OnError = e => HudModule.Instance?.Guard.Report("Tooltips", e, "controle"),
-            };
-            Pad.Register(details);
+            pad = PadActions();
+            foreach (PadAction a in pad) Pad.Register(a);
         }
 
         public void Dispose()
         {
-            Pad.Unregister(details);
+            foreach (PadAction a in pad) Pad.Unregister(a);
             LazyWindowsStackController.OnWindowOpened -= OnWindowChanged;
             LazyWindowsStackController.OnWindowClosed -= OnWindowChanged;
             MainGame.OnGoToMainMenu -= OnGoToMainMenu;
@@ -222,12 +218,194 @@ namespace GK2Hud.Tooltips
         private bool IsExpanded(RectTransform target, Entity e) =>
             Pad.Active && expandedTarget != null && expandedTarget == target && expandedId == e.Kind + e.Id;
 
-        /// <summary>O tooltip à mostra é de um item da janela de cima e tem detalhe para abrir (ou já aberto).</summary>
-        private bool CanExpand(GamepadNavigationController nav) =>
-            lastHasMore && lastEntity != null && lastPlain != null && lastTarget != null && lastTarget.gameObject.activeInHierarchy
-            && Native.Instance != null && Native.Instance.gameObject.activeSelf && Native.TargetOf(Native.Instance) == lastTarget
-            && lastTarget.IsChildOf(nav.transform)
+        /// <summary>
+        /// Um botão só (apertar o analógico direito): o toque abre o detalhe no lugar; segurar, quando o tooltip tem termos
+        /// destacados, entra neles (<see cref="StartExplore"/>). Lá dentro o direcional passa pelos termos, cada um abre a
+        /// bolha dele ao lado, A entra na bolha e B volta uma. Vale também para a página da árvore de quests.
+        /// </summary>
+        private PadAction[] PadActions()
+        {
+            Action<Exception> fail = e => HudModule.Instance?.Guard.Report("Tooltips", e, "controle");
+            string Details() => LLBase.L("tip_unfold");
+            return new[]
+            {
+                new PadAction
+                {
+                    Key = GameKey.RightStick, Icon = Pad.PushRight, Press = ToggleDetails, OnError = fail,
+                    Label = nav => !explore && CanExpand(nav) && !CanExplore(nav) ? Details() : null,
+                },
+                new PadAction { Icon = Pad.PushRight, OnError = fail, Label = nav => !explore && CanExpand(nav) && CanExplore(nav) ? Details() : null },
+                new PadAction
+                {
+                    Key = GameKey.RightStick, Icon = Pad.PushRight, Hold = 0.5f, Press = StartExplore, OnError = fail,
+                    Tap = () => { if (lastHasMore && NativeUp) ToggleDetails(); },
+                    Label = nav => !explore && CanExplore(nav) ? L10n.T("pad_explore") : null,
+                },
+                new PadAction { Icon = () => Pad.Icon(GameKey.Dpad), Exclusive = true, Poll = ReadExplore, OnError = fail, Label = nav => explore ? L10n.T("pad_explore") : null },
+                new PadAction
+                {
+                    Key = GameKey.Select, Icon = () => Pad.Icon(GameKey.Select), Exclusive = true, Press = EnterTerm, OnError = fail,
+                    Label = nav => !explore ? null : Stack.Transient != null ? Details() : "",
+                },
+                new PadAction { Key = GameKey.Back, Icon = () => "", Exclusive = true, Press = LeaveTerm, OnError = fail, Label = nav => explore ? "" : null },
+                new PadAction { Key = GameKey.RightStick, Icon = () => "", Exclusive = true, Press = EndExplore, OnError = fail, Label = nav => explore ? "" : null },
+            };
+        }
+
+        private bool NativeUp => lastTarget != null && lastTarget.gameObject.activeInHierarchy && Native.Instance != null
+            && Native.Instance.gameObject.activeSelf && Native.TargetOf(Native.Instance) == lastTarget;
+
+        /// <summary>O tooltip à mostra é de um item da janela de cima.</summary>
+        private bool Showing(GamepadNavigationController nav) =>
+            NativeUp && lastTarget.IsChildOf(nav.transform)
             && nav.GetComponent<UIPrefightWindow>() == null;   // lá apertar o analógico encerra a preparação da luta
+
+        /// <summary>Ele tem detalhe para abrir (ou já aberto).</summary>
+        private bool CanExpand(GamepadNavigationController nav) => lastHasMore && lastEntity != null && lastPlain != null && Showing(nav);
+
+        private bool CanExplore(GamepadNavigationController nav) =>
+            Showing(nav) ? HasTerms() : Stack.Top != null && Stack.Top.Docked && Stack.Top.LinkTexts.Count > 0 && nav.GetComponent<CharacterWindow>() != null;
+
+        private List<LazyWidgetDataBase> termsFor;
+        private bool termsFound;
+
+        /// <summary>O conteúdo que a bolha teria (com o detalhe) tem algum termo? Calculado uma vez por tooltip.</summary>
+        private bool HasTerms()
+        {
+            if (termsFor == lastData) return termsFound;
+            termsFor = lastData;
+            List<LazyWidgetDataBase> all = lastData;
+            if (lastEntity != null && lastPlain != null)
+            {
+                all = new List<LazyWidgetDataBase>(lastPlain);
+                Content.Enrich(all, lastEntity, true);
+            }
+            return termsFound = all != null && all.Exists(d => d is UITooltipTextWidgetData t && Links.HasLinks(t.Text));
+        }
+
+        // ---- passeio pelos termos
+
+        private bool explore;
+        private int term;
+        private readonly List<int> path = new List<int>();   // termo escolhido em cada bolha de onde se entrou
+        private List<KeyValuePair<string, Rect>> terms = new List<KeyValuePair<string, Rect>>();
+        private RectTransform mark;
+
+        internal void StartExplore()
+        {
+            if (NativeUp) PinNative(Native.Instance);
+            if (Stack.Top == null) return;
+            explore = true;
+            path.Clear();
+            term = 0;
+            FocusTerm();
+        }
+
+        private void EndExplore() => EndExplore(true);
+
+        private void EndExplore(bool reshow)
+        {
+            explore = false;
+            path.Clear();
+            terms.Clear();
+            ClearMark();
+            Stack.CloseFloating();
+            suppressTarget = null;
+            // O foco da janela não mudou: o tooltip dele volta, no básico.
+            if (reshow && Pad.Active && lastEntity != null && lastPlain != null && lastTarget != null && lastTarget.gameObject.activeInHierarchy && !NativeUp)
+            {
+                expandedTarget = null;
+                Reshow();
+            }
+        }
+
+        private static readonly GameKey[] Muted =
+        {
+            GameKey.DpadLeft, GameKey.DpadRight, GameKey.DpadUp, GameKey.DpadDown, GameKey.Left, GameKey.Right, GameKey.Up, GameKey.Down,
+            GameKey.ItemMove, GameKey.MoveAllItemsFromPlayer, GameKey.PrevTab, GameKey.NextTab, GameKey.PrevSubTab, GameKey.NextSubTab,
+        };
+
+        private void ReadExplore()
+        {
+            bool Down(GameKey a, GameKey b) => LazyInput.GetKeyDown(a) || LazyInput.GetKeyDown(b);
+            int d = Down(GameKey.DpadRight, GameKey.Right) || Down(GameKey.DpadDown, GameKey.Down) ? 1
+                : Down(GameKey.DpadLeft, GameKey.Left) || Down(GameKey.DpadUp, GameKey.Up) ? -1 : 0;
+            foreach (GameKey k in Muted) Pad.ClearButton(k);
+            if (d == 0 || terms.Count < 2) return;
+            term = (term + d + terms.Count) % terms.Count;
+            LazyAudio.PlayAndForget("gui_hover_light");
+            FocusTerm();
+        }
+
+        private void EnterTerm()
+        {
+            if (Stack.Transient == null) return;
+            path.Add(term);
+            PinTransient();
+            term = 0;
+            FocusTerm();
+        }
+
+        private void LeaveTerm()
+        {
+            Bubble top = Stack.Top;
+            if (top == null || top.Docked || path.Count == 0) { EndExplore(); return; }
+            Stack.CloseFrom(top);
+            term = path[path.Count - 1];
+            path.RemoveAt(path.Count - 1);
+            if (Stack.Top == null) EndExplore();
+            else FocusTerm();
+        }
+
+        /// <summary>Marca o termo atual da bolha de cima e abre a dele ao lado, como parar o mouse em cima.</summary>
+        private void FocusTerm()
+        {
+            Bubble top = Stack.Top;
+            Stack.CloseTransient();
+            terms = Links.AllLinks(top.Rt).Where(t => t.Value.width > 0f).OrderByDescending(t => Mathf.Round(t.Value.center.y / 8f)).ThenBy(t => t.Value.xMin).ToList();
+            if (terms.Count == 0) { ClearMark(); return; }
+            term = Mathf.Clamp(term, 0, terms.Count - 1);
+            PlaceMark(top, Links.Lines(top.Rt, terms[term].Key, terms[term].Value));
+            OpenTransient(top, terms[term].Key, terms[term].Value);
+        }
+
+        /// <summary>Contorno de 1 px de arte em volta do termo (um por linha que ele ocupa), na cor da tinta do pergaminho.</summary>
+        private void PlaceMark(Bubble b, List<Rect> lines)
+        {
+            ClearMark();
+            var go = new GameObject(PinStack.Prefix + "TermMark", typeof(RectTransform), typeof(UnityEngine.UI.LayoutElement));
+            go.GetComponent<UnityEngine.UI.LayoutElement>().ignoreLayout = true;
+            mark = (RectTransform)go.transform;
+            mark.SetParent(b.Rt, false);
+            float k = Mathf.Max(0.01f, b.Rt.lossyScale.x);
+            foreach (Rect r in lines)
+            {
+                float x0 = Mathf.Floor(r.xMin / 2f) * 2f - 4f, x1 = Mathf.Ceil(r.xMax / 2f) * 2f + 4f, y0 = Mathf.Floor(r.yMin / 2f) * 2f - 2f, y1 = Mathf.Ceil(r.yMax / 2f) * 2f + 2f;
+                void Side(float left, float bottom, float w, float h)
+                {
+                    var side = new GameObject("Side", typeof(RectTransform));
+                    var rt = (RectTransform)side.transform;
+                    rt.SetParent(mark, false);
+                    rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+                    rt.pivot = Vector2.zero;
+                    rt.sizeDelta = new Vector2(w, h) / k;
+                    rt.position = new Vector3(left, bottom, b.Rt.position.z);
+                    var img = side.AddComponent<UnityEngine.UI.Image>();
+                    img.color = new Color(0.42f, 0.24f, 0.11f, 1f);
+                    img.raycastTarget = false;
+                }
+                Side(x0, y1 - k, x1 - x0, k);
+                Side(x0, y0, x1 - x0, k);
+                Side(x0, y0, k, y1 - y0);
+                Side(x1 - k, y0, k, y1 - y0);
+            }
+        }
+
+        private void ClearMark()
+        {
+            if (mark != null) Object.Destroy(mark.gameObject);
+            mark = null;
+        }
 
         /// <summary>Redesenha o tooltip em foco com ou sem o detalhe, pelo mesmo caminho em que o jogo o mostrou.</summary>
         internal void ToggleDetails()
@@ -236,6 +414,14 @@ namespace GK2Hud.Tooltips
             if (e == null || lastPlain == null || lastArgs == null) return;
             expandedTarget = IsExpanded(lastTarget, e) ? null : lastTarget;
             expandedId = e.Kind + e.Id;
+            Reshow();
+        }
+
+        /// <summary>O tooltip em foco de novo, pelo mesmo caminho em que o jogo o mostrou.</summary>
+        private void Reshow()
+        {
+            if (lastArgs == null) return;
+            Entity e = lastEntity;
             var args = (object[])lastArgs.Clone();
             args[0] = new List<LazyWidgetDataBase>(lastPlain);
             e.Frame = Time.frameCount;
@@ -276,17 +462,27 @@ namespace GK2Hud.Tooltips
 
         private void Tick()
         {
-            bool pin = TestPin || pinKey.Value.IsDown();
-            bool right = TestRightClick || Input.GetMouseButtonDown(1);
-            bool left = TestLeftClick || Input.GetMouseButtonDown(0);
-            bool esc = TestEsc || Input.GetKeyDown(KeyCode.Escape);
+            bool byPad = Pad.Active;
+            bool pin = TestPin || (byPad ? PadCursor.Visible && LazyInput.GetKeyDown(GameKey.RightStick) : pinKey.Value.IsDown());
+            bool right = TestRightClick || !byPad && Input.GetMouseButtonDown(1);
+            bool left = TestLeftClick || !byPad && Input.GetMouseButtonDown(0);
+            bool esc = TestEsc || !byPad && Input.GetKeyDown(KeyCode.Escape);
             TestPin = TestRightClick = TestLeftClick = TestEsc = false;
 
             Stack.Prune();
             if (!indexReady && MainGame.PlayerData != null) indexReady = Content.Index.EnsureBuilt();
-            if (LazyInput.IsGamepadActive)
+            if (explore && (!byPad || Stack.Top == null)) EndExplore(false);   // trocou para o mouse, ou outra janela derrubou a pilha
+            if (byPad && LazyWindowsStackController.ActiveWindow != null)
             {
-                if (Stack.Any) Stack.CloseAll();
+                // Nas janelas não há ponteiro: só ficam a página acoplada e as bolhas do passeio pelos termos.
+                if (!explore && Stack.AnyFloating) Stack.CloseFloating();
+                Stack.RefreshLive(Styles.Read(), World.WorldContent.Signature);
+                return;
+            }
+            if (byPad && Stack.AnyFloating && LazyInput.GetKeyDown(GameKey.Back))
+            {
+                Pad.ClearButton(GameKey.Back);
+                Stack.CloseFloating();
                 return;
             }
             if (esc && Stack.AnyFloating)
@@ -295,7 +491,7 @@ namespace GK2Hud.Tooltips
                 Stack.CloseFloating();
                 return;
             }
-            Vector2 mouse = VirtualMouse ?? (Vector2)Input.mousePosition;
+            Vector2 mouse = PadCursor.At(VirtualMouse);
             if (suppressTarget != null && (!suppressTarget.gameObject.activeInHierarchy || !RectTransformUtility.RectangleContainsScreenPoint(suppressTarget, mouse, null)))
                 suppressTarget = null;
             if (pin) HandlePin(mouse);
@@ -398,6 +594,18 @@ namespace GK2Hud.Tooltips
                 List<LazyWidgetDataBase> full = b.Live();
                 if (full != null && full.Count > 0) b.Data = full;
                 b.LiveSig = World.WorldContent.Signature(b.Data);
+            }
+            if (Pad.Active && LazyWindowsStackController.ActiveWindow == null)
+            {
+                // Fora das janelas não há barra de dicas: o botão que fecha vai no canto da própria bolha.
+                var close = new PinHintData { Text = Pad.Icon(GameKey.Back) };
+                b.Data.Add(close);
+                Func<List<LazyWidgetDataBase>> live = b.Live;
+                if (live != null)
+                {
+                    b.Live = () => { List<LazyWidgetDataBase> l = live(); if (l != null && l.Count > 0) l.Add(close); return l; };
+                    b.LiveSig = World.WorldContent.Signature(b.Data);
+                }
             }
             Calendar.WheelFeature.Current?.OnPinning(b, lastTarget);
             // Nó da árvore de quests: a bolha leva o retrato e, depois de fixada, abre ao lado a ficha do NPC.

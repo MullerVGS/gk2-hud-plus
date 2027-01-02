@@ -44,6 +44,21 @@ public static class PadSim
         for (int i = 0; i < settle; i++) yield return null;
     }
 
+    private static GamepadButton held;
+    private static readonly AccessTools.FieldRef<LazyInput, List<GameKey>> Holded = AccessTools.FieldRefAccess<LazyInput, List<GameKey>>("holdedKeys");
+
+    /// <summary>Aperta e segura o botão por <paramref name="seconds"/> e espera a tela assentar.</summary>
+    public static IEnumerator Hold(GamepadButton b, float seconds, int settle = 12)
+    {
+        next = held = b;
+        float until = Time.unscaledTime + seconds;
+        while (Time.unscaledTime < until) yield return null;
+        held = null;
+        for (int i = 0; i < settle; i++) yield return null;
+    }
+
+    private static IEnumerable<GameKey> KeysOf(GamepadButton b) => LazyInput.GameBindings.gamepadBindings.Where(x => x.gamepadButton == b).Select(x => x.gameKey);
+
     /// <summary>Segura o analógico direito por <paramref name="frames"/> frames.</summary>
     public static IEnumerator RightStick(Vector2 dir, int frames)
     {
@@ -52,6 +67,9 @@ public static class PadSim
         stick = Vector2.zero;
         yield return null;
     }
+
+    /// <summary>Deixa o analógico direito nesta posição até a próxima chamada (zero = solto).</summary>
+    public static void SetRightStick(Vector2 dir) => stick = dir;
 
     /// <summary>Segura o analógico esquerdo por <paramref name="frames"/> frames (só a direção, sem a navegação por foco).</summary>
     public static IEnumerator LeftStick(Vector2 dir, int frames)
@@ -66,8 +84,10 @@ public static class PadSim
     {
         if (stick != Vector2.zero) Direction2(__instance) = stick;
         if (leftStick != Vector2.zero) Direction(__instance) = leftStick;
+        if (!(held is null))
+            foreach (GameKey k in KeysOf(held)) if (!Holded(__instance).Contains(k)) Holded(__instance).Add(k);
         if (next is null) return;
-        foreach (GameKey k in LazyInput.GameBindings.gamepadBindings.Where(b => b.gamepadButton == next).Select(b => b.gameKey))
+        foreach (GameKey k in KeysOf(next))
             if (!Pressed(__instance).Contains(k)) Pressed(__instance).Add(k);
         next = null;
     }
