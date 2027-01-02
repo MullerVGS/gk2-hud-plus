@@ -1,4 +1,4 @@
-0.9.0
+0.9.1
 Full controller support. Thanks to the player who asked for it!
 - Right stick: outside the windows it moves a pointer. Rest it on a craft, a garden bed or a body, on the day medallion or on the energy and insanity bars, like you would with a mouse. Press the stick to pin the tooltip and open its details, B closes it.
 - Calendar: LB/RB reach the tab. D-pad or left stick changes the day, A opens and closes a journal group, right stick scrolls.
@@ -10,3 +10,4 @@ Full controller support. Thanks to the player who asked for it!
 - The mod's menu explains each feature with your controller's buttons, and no longer loses the selected row when you turn something on or off.
 - Pause menu: the reason why Save is blocked now shows with a controller, and the menu no longer opens without a selected button.
 - Story Tree: with a controller the game could open the tree with its quests missing until you moved. Fixed while the mod is on.
+- Saving from the pause menu no longer leaves the selection frame on the screen while the game writes the file.

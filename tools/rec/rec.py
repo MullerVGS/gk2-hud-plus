@@ -153,6 +153,8 @@ def record(ids):
     # Todo lote parte do save de teste limpo (o relógio do green anda; o diário e o calendário dependem do dia).
     subprocess.run([gk2, "save", "reset"], capture_output=True)
     run("docs/cenarios/carregar-slot.cs SLOT=Steam_1", "save de teste")
+    # Em inglês: o green herda o idioma do blue quando sobe.
+    run("docs/cenarios/gk2hud-idioma.cs LANG=en", "idioma dos clipes")
     # Os clipes mostram o mouse: um teste de controle antes deixaria o cursor e os ícones do controle na gravação.
     if "gamepad=False" not in str(run("docs/cenarios/controle.cs ACAO=mouse", "modo mouse")):
         sys.exit("o jogo está em modo controle (há um controle ligado?): os clipes saem com os ícones dele")

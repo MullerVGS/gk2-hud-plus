@@ -228,15 +228,15 @@
     }
   },
   "SaveLoad": {
-    "date": "2027-01-01",
+    "date": "2027-01-02",
     "files": {
       "GK2Saves/History.cs": "4e207bb4e2459574",
       "GK2Saves/L10n.cs": "5c9b5fac0aae7ed0",
       "GK2Saves/Patches.cs": "afd0c86d00d94fac",
       "GK2Saves/PauseButtons.cs": "b484bbf7eb212679",
-      "GK2Saves/Plugin.cs": "e2464fa355be4b74",
+      "GK2Saves/Plugin.cs": "d8152f012ee3c57a",
       "GK2Saves/SaveGuard.cs": "ae2d7ad82e69ed9c",
-      "GK2Saves/SavesModule.cs": "d5cb1e9aab060c29",
+      "GK2Saves/SavesModule.cs": "57c46f5e0b7d86f5",
       "clips.txt": "7901320202823e2a",
       "docs/cenarios/demo-saves.cs": "3023bd72d772edaf",
       "docs/cenarios/fechar-janelas.cs": "6c62576d3fdc5a08",
@@ -247,8 +247,8 @@
     },
     "game": "1.014.5",
     "media": {
-      "webm": "8dbba5162a85e0ad",
-      "webp": "ae9d11dd14e5371b"
+      "webm": "98cdfbb2983671f2",
+      "webp": "0bf77bc4f6a0cd71"
     }
   },
   "Tooltips": {

@@ -240,7 +240,7 @@ Regra: o botão aparece com o ícone do jogo, nunca por escrito ("L3" foi recusa
   (`ACAO=item|calendario|perk|escolha|pausa|mapa|vista|vista-fim|marcos|termos|historia|menu|cursor|mouse`; `ETAPA` para parar no
   meio e fotografar), na bateria do `gk2 update`. Exceção numa etapa
   aninhada de cenário deixa a ponte esperando até o tempo esgotar e o cenário segue vivo no jogo (aperta botões no próximo
-  teste): reiniciar o green. O modo controle fica ligado até `ACAO=mouse`; o `gk2 rec` volta ao mouse sozinho, porque um clipe
+  teste): reiniciar o green. O modo controle fica ligado até `ACAO=mouse`; o `gk2 rec` volta ao mouse e ao inglês sozinho (o green herda o idioma do blue), porque um clipe
   gravado no modo controle passa no check e só se nota na imagem. Descer ao mundo na setinha da igreja não funciona nem com o mouse: o ponto cai fora das regiões
   conhecidas; testar com `home`. Ainda não foi jogado com controle físico.
 
@@ -304,7 +304,11 @@ com o save atual, os 3 backups do jogo e o histórico do mod, rotulados pelo `so
 `GoToMenu` + o mesmo caminho do Continue, e o slot em jogo continua sendo o principal. O histórico fica em
 `BepInEx/config/arthur.gk2.saves/history/<slot>/`, fora da pasta que o Steam Cloud sincroniza: os últimos N saves de cada
 tipo (manual e ao dormir). Cenários: `gk2saves-clicar.cs`, `gk2saves-salvar-varios.cs`, `gk2saves-carregar.cs`,
-`gk2saves-apagar.cs`, `gk2saves-bloqueio.cs`, `save-qualquer-lugar.cs`, `pausa.cs`, `menu-load.cs`.
+`gk2saves-apagar.cs`, `gk2saves-quadro.cs` (o que fica na tela durante o save), `gk2saves-bloqueio.cs`, `save-qualquer-lugar.cs`, `pausa.cs`, `menu-load.cs`.
+
+Gravar trava o jogo (~0,7 s) e a tela congela no último quadro desenhado: depois de fechar uma janela, esperar **dois** quadros
+antes de salvar. Com um só, a moldura de seleção do controle (que o jogo apaga no `Update` seguinte) ficava na tela. Conferir a
+tela depois do save não pega isso; o cenário olha o quadro anterior à gravação.
 
 ## GK2 Zombie Refund
 

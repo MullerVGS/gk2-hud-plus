@@ -36,6 +36,7 @@ docs/cenarios/gk2saves-clicar.cs | clicado Load | saves-load
 docs/cenarios/fechar-janelas.cs | fechadas |
 docs/cenarios/gk2saves-clicar.cs BOTAO=Save | clicado Save |
 docs/cenarios/fechar-janelas.cs | log:save manual ok |
+docs/cenarios/gk2saves-quadro.cs | \AOK |
 docs/cenarios/gk2saves-bloqueio.cs | interactable=False; depois de devolver: True |
 docs/cenarios/gk2saves-salvar-varios.cs VEZES=5 | Steam_1 | saves-historico
 docs/cenarios/fechar-janelas.cs | fechadas |

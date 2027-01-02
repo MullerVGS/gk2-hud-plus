@@ -75,6 +75,9 @@ namespace GK2Saves
         private IEnumerator SaveNextFrame()
         {
             busy = true;
+            // Gravar trava o jogo, e a tela fica parada no último quadro desenhado. No quadro em que a pausa fecha, a moldura de
+            // seleção do controle ainda está ligada (o jogo só a apaga no Update seguinte): espera um quadro limpo ser desenhado.
+            yield return null;
             yield return null;
             string reason = SaveGuard.BlockReason();
             if (reason != null)
