@@ -21,7 +21,7 @@ namespace GK2HudPlus
     {
         public const string Guid = HudPlusId.Guid;
         public const string Name = HudPlusId.Name;
-        public const string Version = "0.10.0";
+        public const string Version = "0.10.1";
 
         internal ModHost Host { get; private set; }
 

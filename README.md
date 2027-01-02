@@ -99,8 +99,8 @@
 
 **Available items first.** When a station asks you to pick an item from your chests (alchemy ingredients, organs,
 seeds, sermons, zombie tools...), the items it accepts come first, added up across every chest, in the order that
-matters there: runes for alchemy, skulls for organs, quality for seeds and sermons, mastery for tools. Small numbers on
-each cell show what the game only tells in the tooltip, and one button switches to sorting by quantity. The chest
+matters there: runes for alchemy, skulls for organs, quality for seeds and sermons, mastery for tools. The runes and
+skulls that the game only shows in the tooltip are on each cell, and one button switches to sorting by quantity. The chest
 lists below can stay hidden.
 
 <p align="center"><img src="docs/showcase/ItemFinder.webp" alt="Available items first" width="500"></p>

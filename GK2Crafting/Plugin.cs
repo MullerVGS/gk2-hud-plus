@@ -10,7 +10,7 @@ namespace GK2Crafting
     {
         public const string Guid = CraftingModule.StandaloneGuid;
         public const string Name = "GK2 Crafting";
-        public const string Version = "0.4.0";
+        public const string Version = "0.4.1";
 
         internal ModHost Host { get; private set; }
         internal CraftingModule Module { get; private set; }

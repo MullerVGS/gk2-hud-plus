@@ -36,11 +36,6 @@ namespace GK2Crafting
         private const string HeaderIcon = "comm-header_2-type_icon-store";
         private const string BadgeName = "GK2Crafting.Badge", SortName = "GK2Crafting.Sort";
         private const int Row = 5;
-        /// <summary>Tons claros dos ícones de runa da fonte (rune_r/g/b), legíveis sobre a célula escura.</summary>
-        private const string RuneRed = "#E06078", RuneGreen = "#59B454", RuneBlue = "#5893FF";
-        /// <summary>Tons claros dos ícones de caveira vermelha e branca (rskull/wskull).</summary>
-        private const string SkullRed = "#FF603B", SkullWhite = "#DAC9B5";
-
         internal enum Kind { Generic, Alchemy, Skulls, Equipment, Quality }
         internal enum Order { Quantity, Runes, Skulls, Best, Quality }
 
@@ -287,6 +282,22 @@ namespace GK2Crafting
         private static float Durability(Item item) =>
             item.TryGetProperty(out DurabilitySerializedItemProperty p) ? p.Durability : 0f;
 
+        private const int IconHeight = 10, IconStep = 6, StackHeight = 36;   // px de arte
+
+        /// <summary>
+        /// Os ícones que o tooltip do jogo repete ("caveira, caveira, caveira"), empilhados na lateral esquerda da célula: o
+        /// de baixo passa na frente do de cima. Em linha eles cobririam o item ou a estrela. Pilha alta aperta o passo.
+        /// </summary>
+        private static string Stack(params (string icon, int count)[] groups)
+        {
+            var icons = new List<string>();
+            foreach ((string icon, int count) in groups)
+                for (int i = 0; i < count; i++) icons.Add(icon.FontIcon());
+            if (icons.Count == 0) return null;
+            int step = icons.Count < 2 ? IconStep : Mathf.Clamp((StackHeight - IconHeight) / (icons.Count - 1), 2, IconStep);
+            return "<line-height=" + step + ">" + string.Join("\n", icons);
+        }
+
         /// <summary>Texto do selo no canto de cima à esquerda da célula; nulo quando a tela não tem nada a acrescentar.</summary>
         internal static string BadgeText(Kind k, Item item)
         {
@@ -297,22 +308,9 @@ namespace GK2Crafting
                 case Kind.Alchemy:
                 {
                     if (!RunesKnown(d, out Vector3Int r)) return r == Vector3Int.zero ? null : "?";
-                    // Números na cor de cada runa: o ícone da fonte tem 12 px de arte e três não cabem na célula de 42.
-                    // A legenda (os ícones) fica no botão de ordem do cabeçalho.
-                    var parts = new List<string>();
-                    if (r.x > 0) parts.Add("<color=" + RuneRed + ">" + r.x + "</color>");
-                    if (r.y > 0) parts.Add("<color=" + RuneGreen + ">" + r.y + "</color>");
-                    if (r.z > 0) parts.Add("<color=" + RuneBlue + ">" + r.z + "</color>");
-                    return string.Join(" ", parts);
+                    return Stack(("rune_r", r.x), ("rune_g", r.y), ("rune_b", r.z));
                 }
-                case Kind.Skulls:
-                {
-                    // Como as runas: números na cor de cada caveira (o ícone da caveira branca, com a coroa, cobre o item).
-                    var parts = new List<string>();
-                    if (d.redSkulls > 0) parts.Add("<color=" + SkullRed + ">" + d.redSkulls + "</color>");
-                    if (d.whiteSkulls > 0) parts.Add("<color=" + SkullWhite + ">" + d.whiteSkulls + "</color>");
-                    return parts.Count > 0 ? string.Join(" ", parts) : null;
-                }
+                case Kind.Skulls: return Stack(("rskull", d.redSkulls), ("skull", d.whiteSkulls));
                 case Kind.Equipment:
                     if (d.isTool && d.talentBonus > 0 && d.talentIds.Count > 0) return d.talentIds[0].FontIcon() + "+" + d.talentBonus;
                     if (d.type == ItemType.BodyArmor && d.quality != 0) return "equip_icon_armor".FontIcon() + d.quality;
@@ -338,7 +336,7 @@ namespace GK2Crafting
             switch (o)
             {
                 case Order.Runes: return "rune_r".FontIcon() + "<space=-2>" + "rune_g".FontIcon() + "<space=-2>" + "rune_b".FontIcon();
-                case Order.Skulls: return "rskull".FontIcon() + "<space=-2>" + "wskull".FontIcon();
+                case Order.Skulls: return "rskull".FontIcon() + "<space=-2>" + "skull".FontIcon();
                 case Order.Quality: return "icon_star".FontIcon();
                 default: return "123";
             }
@@ -399,6 +397,7 @@ namespace GK2Crafting
         {
             var go = Object.Instantiate(countLabel.gameObject, countLabel.transform.parent, false);
             go.name = BadgeName;
+            go.SetActive(true);   // antes de ajustar: com um item só o rótulo do jogo está desligado, e ao ligar ele refaz o alinhamento
             var rt = (RectTransform)go.transform;
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
             rt.sizeDelta = new Vector2(40f, 10f);
@@ -408,7 +407,6 @@ namespace GK2Crafting
             tmp.textWrappingMode = TextWrappingModes.NoWrap;
             tmp.raycastTarget = false;
             tmp.text = text;
-            go.SetActive(true);
         }
 
         private static void RemoveBadge(UIItemCell cell)
@@ -438,6 +436,7 @@ namespace GK2Crafting
             if (icon != null) icon.gameObject.SetActive(false);
             var labelGo = Object.Instantiate(labelProto.gameObject, icon != null ? icon.parent : go.transform, false);
             labelGo.name = "Label";
+            labelGo.SetActive(true);   // antes de ajustar, como no selo
             var lrt = (RectTransform)labelGo.transform;
             lrt.anchorMin = Vector2.zero;
             lrt.anchorMax = Vector2.one;
@@ -449,7 +448,6 @@ namespace GK2Crafting
             tmp.textWrappingMode = TextWrappingModes.NoWrap;
             tmp.raycastTarget = false;
             tmp.text = OrderGlyph(s.Order);
-            labelGo.SetActive(true);
             if (Pad.Active)
             {
                 // No controle a tecla fica ao lado do botão: a barra de dicas desta janela o jogo deixa fora da tela (ver Pad.VisibleBar).

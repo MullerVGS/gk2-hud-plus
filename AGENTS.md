@@ -212,6 +212,10 @@ Regra: o botão aparece com o ícone do jogo, nunca por escrito ("L3" foi recusa
 - **Textos oficiais**: "Details" = `tip_unfold`. `tip_scroll` está traduzido errado em pt/ko/pl/zh (rolo de pergaminho): não usar.
 - **Detalhe do tooltip** (R3): sem ponteiro não há bolha fixada; o tooltip em foco é redesenhado no lugar com o detalhe e volta
   ao básico quando o foco muda. O canto do tooltip mostra só o ícone.
+- **Barra de abas do TAB** (`Calendar/TabBarFit.cs`, HUD+ 0.10.1): com uma aba a mais ela passa da moldura em de/fr/ru/pt e entra
+  embaixo do X. A folga do texto (padding do `Content` da aba, 13 px de arte) encolhe só o necessário, o conjunto fica no espaço
+  antes do X e os enfeites das pontas são cortados na moldura. O `CharacterWindow.Redraw` apaga a gema da última aba nativa a cada
+  redesenho: religar no postfix. `gk2hud-abas.cs IDIOMAS=todos` mede os 11 idiomas.
 - **Aba Calendar**: fica entre a última e a primeira aba nativa no LB/RB. Com ela aberta, `LastOpenedPage` ainda é a página
   escondida: os botões que agiriam nela (X segue um zumbi na aba Zombies, por exemplo) são consumidos.
 - **Barra fora da tela**: a da `UIMultiInventoryWindow` fica em x=2480; as dicas saem na barra da janela de baixo, que o jogo
@@ -279,9 +283,10 @@ de craft.
   monte nas seções desenhadas e chama o `OnItemCellPress` nativo com ela (telas tiram o item pelo UID ou adicionam o
   próprio item clicado). A tela vem do tipo que declara o callback (`Kind`): runas (alquimia; só com a pesquisa do item
   concluída, como o tooltip), caveiras (autópsia, embalsamar), maestria/defesa (equipamento de zumbi), qualidade (oração,
-  canteiro, túmulo; a estrela já é da célula). Selo no canto de cima à esquerda (a estrela fica em cima à direita, o
-  status embaixo à esquerda) com o `countLabel` clonado: números nas cores das runas/caveiras (o ícone de fonte tem 12 px
-  de arte e três não cabem em 42). Botão de ordem = clone do `MoveAllSimilarItemsBtn` do cabeçalho com os ícones da
+  canteiro, túmulo; a estrela já é da célula). Selo na lateral esquerda (a estrela fica em cima à direita, a quantidade
+  embaixo) com o `countLabel` clonado: os ícones que o tooltip repete (`rskull`, `skull`, `rune_*`), empilhados num texto só com
+  `<line-height=6>` (HUD+ 0.10.1; número colorido foi recusado por não ser imersivo). Clonar um rótulo desligado (célula com um
+  item só): ligar **antes** de ajustar, porque ao ligar ele refaz o alinhamento. Botão de ordem = clone do `MoveAllSimilarItemsBtn` do cabeçalho com os ícones da
   ordem; tooltip por `UIMouseTooltip.AttachCustom` (o `Attach` só mostra chave de tradução que existe); escolha em
   `[ItemPicker] Sort`. Opção `HideChests` (ligada) esconde as seções dos baús depois do desenho. Na alquimia (desde HUD+ 0.7.2) os ingredientes que a mesa
   não aceita agora (sem pesquisa, ou além do limite de runas) ficam no fim da seção, escurecidos: escondidos, quem tem

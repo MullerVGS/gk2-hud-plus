@@ -1,6 +1,8 @@
-0.10.0
+0.10.1
 A better and much lighter map.
 - Objects on the map now show the same tooltip as in the world: what is being made, its progress, the time left and what blocks it, updated live. Middle click (or click) pins it and opens the details, with the highlighted names inside. Chests show what they hold as item icons.
 - You can walk the whole world you have explored in one go. The view no longer gets stuck at the borders between regions.
 - No more unfinished ground at the edges of the world: what you have never seen stays black.
 - Faster, above all on slower computers: places load from the center outwards a little per frame, only what fits in the window is drawn, and the stutter every half second while looking at a place is gone.
+- Item picker: the skulls and runes of each item are now the game's own icons, stacked on the side of the cell, instead of coloured numbers. With a single item they no longer cover the quality star.
+- Calendar tab: the tab bar fits the window in every language (in some it went under the close button), and the gem between Zombies and Calendar is back.

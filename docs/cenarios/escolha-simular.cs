@@ -1,7 +1,7 @@
 // Só visual (green): abre a janela de escolher item dos baús como se fosse a tela TELA (o callback é um método real dela,
 // num objeto vazio, para o HUD+ reconhecer a mesa), com o filtro FILTRO. Não clique em nada: o callback não tem estado.
 // TELA: UIEmbalmWindowData, UIAutopsyWindowData, UIGardenBedWindow, UIPrayWindowData, ZombieEquipmentInventoryWidgetData...
-// FILTRO: orgao, embalm, semente, sermao, ferramenta, tudo.
+// FILTRO: orgao, caveiras, embalm, semente, sermao, ferramenta, tudo.
 using System;
 using System.Collections;
 using System.Linq;
@@ -14,6 +14,7 @@ public static class Snippet
 {
     const string TELA = "UIEmbalmWindowData";
     const string FILTRO = "orgao";
+    static string DAR = "";   // itens postos na mochila antes (muda o save descartável), separados por vírgula: "skin_1_3:3,heart_2_2:2"
 
     public static IEnumerator Run()
     {
@@ -32,12 +33,14 @@ public static class Snippet
         switch (FILTRO)
         {
             case "orgao": cond = i => i != null && !i.IsEmpty && i.Definition != null && i.Definition.isMainOrgan; break;
+            case "caveiras": cond = i => i != null && !i.IsEmpty && i.Definition != null && (i.Definition.redSkulls != 0 || i.Definition.whiteSkulls != 0); break;
             case "embalm": cond = i => i != null && !i.IsEmpty && i.Definition != null && i.Definition.type == ItemType.Embalm; break;
             case "semente": cond = i => i != null && !i.IsEmpty && i.Definition != null && (i.Definition.isSeed || i.Definition.isFertilizer); break;
             case "sermao": cond = i => i != null && !i.IsEmpty && i.Definition != null && i.Definition.type == ItemType.Preach; break;
             case "ferramenta": cond = i => i != null && !i.IsEmpty && i.Definition != null && (i.Definition.isTool || i.Definition.type == ItemType.BodyArmor); break;
             default: cond = i => i != null && !i.IsEmpty; break;
         }
+        foreach (string id in DAR.Split(',').Where(x => x != "")) MainGame.PlayerData.inventory.AddItemToInventory(new Item(id, 1));
         var win = LazyUI.GetWindow<UIMultiInventoryWindow>();
         if (win.IsShown) { win.Close(); yield return null; }
         win.Open(new UIMultiInventoryWindowData(MainGame.PlayerData, clicked, cond));

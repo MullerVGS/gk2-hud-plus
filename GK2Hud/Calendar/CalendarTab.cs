@@ -95,9 +95,25 @@ namespace GK2Hud.Calendar
                 try { t.EnsureAttached(); }   // abre já com a aba (sem esperar o próximo Update)
                 catch (Exception ex) { HudModule.Log.LogWarning("calendário: montar no Redraw: " + ex.Message); }
             }
+            t.FitBar();
+            t.fitAgain = true;   // com as medidas finais do quadro
         }
 
         public bool IsOpen => open && page != null;
+
+        /// <summary>
+        /// A barra com uma aba a mais. A cada redesenho da janela o jogo apaga o separador (a gema) da última aba dele, e as
+        /// destravadas podem ter mudado.
+        /// </summary>
+        private void FitBar()
+        {
+            if (button == null || fit == null) return;
+            CharPageTabButton last = LastNative();
+            lastNativeButton = last;
+            SetSeparator(last, true);
+            fit.Apply();
+            fitPad = Pad.Active;
+        }
 
         public void Dispose()
         {
@@ -127,6 +143,11 @@ namespace GK2Hud.Calendar
                     lang = LLBase.CurrentLang;
                     SetLabel();
                     page.Restyle();
+                }
+                if (window.IsShown && (fitAgain || fitPad != Pad.Active))   // o X só existe no mouse
+                {
+                    fitAgain = false;
+                    FitBar();
                 }
                 if (open && now >= nextRefresh && window.IsShown)
                 {
@@ -263,20 +284,24 @@ namespace GK2Hud.Calendar
             button = go.GetComponent<CharPageTabButton>();
             button.Init(CalendarL10n.T("tab"), OnClick, isLastTab: true);
             button.UpdateState(false);
-            // A última aba nativa (Mapa) não tem o separador à direita: agora tem.
-            lastNativeButton = LastNative(buttons);
-            SetSeparator(lastNativeButton, true);
-            w.RefreshCharPageTabButtonParentContentFitter();
+            nativeButtons = buttons;
+            fit = new TabBarFit(w, parent);
+            FitBar();
             loggedError = false;
             return true;
         }
 
-        private static CharPageTabButton LastNative(Dictionary<CharacterWindowData.CharPage, CharPageTabButton> buttons)
+        private Dictionary<CharacterWindowData.CharPage, CharPageTabButton> nativeButtons;
+        private TabBarFit fit;
+        private bool fitPad, fitAgain;
+
+        /// <summary>A última aba do jogo à mostra (as travadas ficam escondidas).</summary>
+        private CharPageTabButton LastNative()
         {
             CharPageTabButton last = null;
             int idx = -1;
-            foreach (CharPageTabButton b in buttons.Values)
-                if (b != null && b.transform.GetSiblingIndex() > idx) { idx = b.transform.GetSiblingIndex(); last = b; }
+            foreach (CharPageTabButton b in nativeButtons.Values)
+                if (b != null && b.gameObject.activeSelf && b.transform.GetSiblingIndex() > idx) { idx = b.transform.GetSiblingIndex(); last = b; }
             return last;
         }
 
@@ -291,7 +316,7 @@ namespace GK2Hud.Calendar
             if (button == null) return;
             Traverse.Create(button).Field("tabName").SetValue(CalendarL10n.T("tab"));
             button.SetLabel();
-            window?.RefreshCharPageTabButtonParentContentFitter();
+            FitBar();
         }
 
         private void Detach()
@@ -299,6 +324,9 @@ namespace GK2Hud.Calendar
             open = false;
             if (button != null) Object.Destroy(button.gameObject);
             SetSeparator(lastNativeButton, false);
+            fit?.Restore();
+            fit = null;
+            nativeButtons = null;
             if (page != null) page.Destroy();
             if (window != null) { try { window.RefreshCharPageTabButtonParentContentFitter(); } catch (Exception) { } }
             button = null;
@@ -322,7 +350,7 @@ namespace GK2Hud.Calendar
             open = true;
             page.Show();
             nextRefresh = Time.unscaledTime + RefreshInterval;
-            window.RefreshCharPageTabButtonParentContentFitter();
+            FitBar();
             if (LazyInput.IsGamepadActive)
             {
                 window.NavigationController.ReinitItems(focusOnFirstActive: false);   // solta o foco da página escondida

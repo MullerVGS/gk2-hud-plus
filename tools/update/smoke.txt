@@ -13,6 +13,7 @@ docs/cenarios/fechar-janelas.cs | fechadas |
 docs/cenarios/gk2hud-calendario.cs | showing=True | hud-calendario
 docs/cenarios/gk2hud-calendario.cs ALVO=limpar | . |
 docs/cenarios/gk2hud-calendario.cs ALVO=aba | open=True | hud-calendario-aba
+docs/cenarios/gk2hud-abas.cs IDIOMAS=fr,ru,pt-br,en | TUDO CABE |
 docs/cenarios/gk2hud-calendario-abas.cs | 6 reaberta \(TAB\): CharMainPage |
 docs/cenarios/fechar-janelas.cs | fechadas |
 docs/cenarios/controls.cs | aberta, linhas: | controls

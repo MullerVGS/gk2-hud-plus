@@ -5,8 +5,9 @@
       "GK2Hud/Calendar/CalendarL10n.cs": "7998aa6254163fa0",
       "GK2Hud/Calendar/CalendarModel.cs": "940e7b11b43b47ab",
       "GK2Hud/Calendar/CalendarPage.cs": "3273c2713a2ac806",
-      "GK2Hud/Calendar/CalendarTab.cs": "4f4d0bf5c07ea738",
+      "GK2Hud/Calendar/CalendarTab.cs": "1da9f8de4aded283",
       "GK2Hud/Calendar/CalendarTooltip.cs": "c47aa3bdb0357f56",
+      "GK2Hud/Calendar/TabBarFit.cs": "c6d3691a203828b1",
       "GK2Hud/Calendar/WeekStrip.cs": "c869f329490f2751",
       "GK2Hud/Calendar/WheelFeature.cs": "86d454483b1a0336",
       "GK2Hud/Names.cs": "75b75e502a805961",
@@ -19,8 +20,8 @@
     },
     "game": "1.014.5",
     "media": {
-      "webm": "e31ca4ad5fbfa40c",
-      "webp": "3f31d3a66bdfabeb"
+      "webm": "c44f2dc4e0ad9d9a",
+      "webp": "72d7b8ea48358887"
     }
   },
   "Hud": {
@@ -83,10 +84,10 @@
     }
   },
   "ItemFinder": {
-    "date": "2027-01-01",
+    "date": "2027-01-02",
     "files": {
       "GK2Crafting/CraftingModule.cs": "e2725f2693ac549a",
-      "GK2Crafting/ItemFinder.cs": "cde446fe18bcf6e7",
+      "GK2Crafting/ItemFinder.cs": "5afc09780db29a85",
       "clips.txt": "4c82ba82678d3691",
       "docs/cenarios/alquimia-mesa.cs": "46c05463de76f7a0",
       "docs/cenarios/demo-itemfinder.cs": "c481a2e537856c59",
@@ -96,8 +97,8 @@
     },
     "game": "1.014.5",
     "media": {
-      "webm": "33efcf91688c399e",
-      "webp": "d6c2349c76a161d3"
+      "webm": "47faf4b15d4ee996",
+      "webp": "4c63ba81af4a19f5"
     }
   },
   "Journal": {
