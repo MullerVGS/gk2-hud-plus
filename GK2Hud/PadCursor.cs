@@ -85,7 +85,7 @@ namespace GK2Hud
         {
             if (TooltipFeature.Current != null && TooltipFeature.Current.Stack.AnyFloating) return true;
             RectTransform at = Native.IsVisible(Native.Instance) ? Native.TargetOf(Native.Instance) : null;
-            return at != null && (WorldHoverFeature.Current?.IsProxy(at) == true || WheelFeature.Current?.IsProxy(at) == true);
+            return at != null && (WorldTip.IsProxy(at) || WheelFeature.Current?.IsProxy(at) == true);
         }
 
         private static bool Show(float now)

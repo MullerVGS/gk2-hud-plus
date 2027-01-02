@@ -342,7 +342,6 @@
   "refund.pad": "退还（{0}）",
   "refund.ask": "要|退还|此|特技|吗？\n将|返还{0}和1个{1}。",
   "map.look_inside": "点击|查看|内部",
-  "map.making": "制作中",
   "map.contents": "内含",
   "map.outside": "室外",
   "map.door_enter": "点击|进入",

@@ -41,15 +41,25 @@ namespace GK2Hud.World
                 else if (el.Def.isHidden && el.Def.isAuto) RenewSection(list, s, t.Data, el, detail);
                 else CraftSection(list, s, t.Data, detail);
             }
+            else if (t.Idle && t.Data != null) IdleSection(list, s, t.Data, detail);
             Names.Scrub(list);
             if (list.Count == 0) return null;
-            if (!detail) AddHint(list);
+            if (!detail && HasDetail(t)) AddHint(list);
             return list;
+        }
+
+        /// <summary>A bolha fixada traria mais do que o hover.</summary>
+        public static bool HasDetail(WorldTarget t)
+        {
+            if (t.Drop != null || t.Data == null) return false;
+            return WorldProcesses.HasCraftProcess(t.Data.CraftComponent) || QualityWidget(t.Data) != null || Contents(t.Data).Count > 0;
         }
 
         private static void AddHint(List<LazyWidgetDataBase> list)
         {
-            string hint = TooltipFeature.Current?.PinHint;
+            // Nas janelas o controle não fixa: o detalhe abre no lugar e a barra da janela diz o botão.
+            bool inWindow = GK2Shared.Pad.Active && LazyWindowsStackController.ActiveWindow != null;
+            string hint = inWindow ? GK2Shared.Pad.Icon(GameKey.Select) : TooltipFeature.Current?.PinHint;
             if (hint != null) list.Add(new PinHintData { Text = hint });
         }
 
@@ -74,7 +84,7 @@ namespace GK2Hud.World
             }
             bool exists = t.Drop != null
                 ? !t.Drop.IsRemoving && (MainGame.WorldData?.GetGameSceneDataById(t.Drop.WorldId)?.droppedItems?.Contains(t.Drop) ?? false)
-                : t.Data != null && MainGame.WorldData?.GetWgoData(t.Data.UniqueId) == t.Data && WorldProcesses.HasCraftProcess(t.Data.CraftComponent);
+                : t.Data != null && MainGame.WorldData?.GetWgoData(t.Data.UniqueId) == t.Data && (t.Idle || WorldProcesses.HasCraftProcess(t.Data.CraftComponent));
             if (exists) return StatusOnly(t, L10n.T("w_out_of_range"));
             return StatusOnly(t, L10n.T(t.Drop != null ? "w_gone" : "w_done"));
         }
@@ -95,6 +105,80 @@ namespace GK2Hud.World
             list.Add(Text(line, s.Description));
             Names.Scrub(list);
             return list;
+        }
+
+        // ---------------- objeto parado (vista do mapa) ----------------
+
+        private const int MaxContents = 9;
+
+        private static void IdleSection(List<LazyWidgetDataBase> list, Styles s, WgoData w, bool detail)
+        {
+            string name = WgoName(w);
+            if (name == null) return;
+            list.Add(Text(name, s.Header));
+            BuildSite(list, s, w);
+            if (!detail) return;
+            UIQualityTooltipWidgetData quality = QualityWidget(w);
+            if (quality != null) AddBlock(list, new List<LazyWidgetDataBase> { quality });
+            List<NeedItemData> items = Contents(w);
+            if (items.Count == 0) return;
+            AddBlock(list, new List<LazyWidgetDataBase> { Text(GK2Shared.Lang.T("map.contents"), s.SmallSelected) });
+            int more = items.Count - MaxContents;
+            if (more > 0) items.RemoveRange(MaxContents, more);
+            list.Add(new UITooltipNeedsItemWidgetData(items, new MultiInventory(new Inventory("inventory", 1)), w));
+            if (more > 0) list.Add(Text("+" + more, s.Small));
+        }
+
+        /// <summary>
+        /// Lugar de construção da cidade: o que já está erguido ou o que o jogo oferece erguer ali
+        /// (<c>TownBuildingWgoComponent.GetAvailableBuildings</c>, que respeita o que está liberado), com o custo de cada
+        /// opção no widget nativo de itens necessários (mostra quanto o jogador tem de cada um).
+        /// </summary>
+        private static void BuildSite(List<LazyWidgetDataBase> list, Styles s, WgoData w)
+        {
+            TownBuildingWgoComponent comp = w.TownBuildingWgoComponent;
+            if (comp == null) return;
+            if (comp.IsActive)
+            {
+                string built = Names.Text(comp.TownBuildingId);
+                if (built != null) AddBlock(list, new List<LazyWidgetDataBase> { Text(built, s.Description) });
+                return;
+            }
+            MultiInventory have = MainGame.PlayerController != null ? MainGame.PlayerController.WorkerMultiInventory : null;
+            foreach (TownBuildingDef def in comp.GetAvailableBuildings(w))
+            {
+                string name = Names.Text(def.id);
+                if (name == null) continue;
+                AddBlock(list, new List<LazyWidgetDataBase> { Text(name, s.Description) });
+                if (have == null || def.needItems == null || def.needItems.Count == 0) continue;
+                var cost = new UITooltipNeedsItemWidgetData(def.needItems, have);
+                if (cost.CraftItemCellsData.Count > 0) list.Add(cost);
+            }
+        }
+
+        /// <summary>A mesma condição e o mesmo widget que o jogo usa para a qualidade de um objeto (<c>Wgo.SetWorldZoneWidgets</c>).</summary>
+        private static UIQualityTooltipWidgetData QualityWidget(WgoData w)
+        {
+            WorldZoneData zone = w.WorldZoneData;
+            if (zone == null || string.IsNullOrEmpty(zone.id) || zone.Definition == null) return null;
+            if (zone.Definition.displayType == 0 || w.Definition.qualityDisplayType != WGODef.QualityDisplayType.Show) return null;
+            return string.IsNullOrEmpty(zone.Definition.qualityIcon) ? null : new UIQualityTooltipWidgetData(zone.Definition.qualityIcon, w);
+        }
+
+        /// <summary>O que há dentro, somado por item; só o que tem nome mostrável.</summary>
+        private static List<NeedItemData> Contents(WgoData w)
+        {
+            var order = new List<string>();
+            var counts = new Dictionary<string, int>();
+            foreach (Item it in w.Inventory?.Data?.Inventory ?? Enumerable.Empty<Item>())
+            {
+                if (it == null || it.IsEmpty || it.Definition == null) continue;
+                string name = it.Definition.GetHeader();
+                if (string.IsNullOrEmpty(name) || Names.IsDevId(name)) continue;
+                if (!counts.ContainsKey(it.id)) { counts[it.id] = 0; order.Add(it.id); }
+                counts[it.id] += Mathf.Max(1, it.Count);
+            }
+            return order.Select(id => new NeedItemData(id, counts[id])).ToList();
         }
 
         // ---------------- corpo no chão ----------------

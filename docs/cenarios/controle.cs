@@ -90,7 +90,7 @@ public static class Snippet
         Page(w, CharacterWindowData.CharPage.Main);
         yield return Wait(15);
         var cells = w.GetComponentsInChildren<UIItemCell>(false).Where(c => c.GamepadNavigationItem != null && c.DisplayingItem != null && !c.DisplayingItem.IsEmpty).ToList();
-        UIItemCell cell = cells.FirstOrDefault(c => ITEM != "" && c.DisplayingItem.id.Contains(ITEM)) ?? cells.FirstOrDefault(c => { w.NavigationController.SetFocusedItem(c.GamepadNavigationItem); return ITEM == "" && c.DisplayingItem.Definition.isTool; }) ?? cells[0];
+        UIItemCell cell = cells.FirstOrDefault(c => ITEM != "" && c.DisplayingItem.id.Contains(ITEM)) ?? cells.FirstOrDefault(c => { w.NavigationController.SetFocusedItem(c.GamepadNavigationItem); return ITEM == "" && c.DisplayingItem.Definition.isTool && GameBalance.Me.GetDataOrNull<CraftDef>(c.DisplayingItem.id) != null; }) ?? cells[0];
         w.NavigationController.SetFocusedItem(cell.GamepadNavigationItem);
         yield return Wait(30);
         float basic = TipHeight();
@@ -105,6 +105,8 @@ public static class Snippet
         yield return PadSim.Press(GamepadButton.DUp, 30);
         yield return PadSim.Press(GamepadButton.DDown, 30);
         log.Append(" · depois de sair e voltar " + TipHeight());
+        w.NavigationController.SetFocusedItem(cells.First(c => c != cell).GamepadNavigationItem);
+        yield return Wait(20);
         w.NavigationController.SetFocusedItem(cell.GamepadNavigationItem);
         yield return Wait(20);
         Check("volta ao básico ao mudar o foco", Mathf.Abs(TipHeight() - basic) < 1f);
@@ -327,7 +329,8 @@ public static class Snippet
         yield return Wait(10);
         Page(w, CharacterWindowData.CharPage.Main);
         yield return Wait(15);
-        var cell = w.GetComponentsInChildren<UIItemCell>(false).FirstOrDefault(c => c.GamepadNavigationItem != null && c.DisplayingItem != null && !c.DisplayingItem.IsEmpty && c.DisplayingItem.Definition.isTool);
+        var cell = w.GetComponentsInChildren<UIItemCell>(false).Where(c => c.GamepadNavigationItem != null && c.DisplayingItem != null && !c.DisplayingItem.IsEmpty)
+            .OrderByDescending(c => (GameBalance.Me.GetDataOrNull<CraftDef>(c.DisplayingItem.id) != null ? 2 : 0) + (c.DisplayingItem.Definition.isTool ? 1 : 0)).FirstOrDefault()   /* com receita há detalhe e termos */;
         w.NavigationController.SetFocusedItem(cell.GamepadNavigationItem);
         yield return Wait(30);
         log.Append(" " + cell.DisplayingItem.id + " barra=" + PadSim.Bar(w));

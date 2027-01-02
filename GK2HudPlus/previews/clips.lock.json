@@ -1,6 +1,6 @@
 {
   "CalendarTab": {
-    "date": "2027-01-01",
+    "date": "2027-01-02",
     "files": {
       "GK2Hud/Calendar/CalendarL10n.cs": "7998aa6254163fa0",
       "GK2Hud/Calendar/CalendarModel.cs": "940e7b11b43b47ab",
@@ -9,7 +9,7 @@
       "GK2Hud/Calendar/CalendarTooltip.cs": "c47aa3bdb0357f56",
       "GK2Hud/Calendar/WeekStrip.cs": "c869f329490f2751",
       "GK2Hud/Calendar/WheelFeature.cs": "86d454483b1a0336",
-      "GK2Hud/Names.cs": "cefc2dbcfb4e5347",
+      "GK2Hud/Names.cs": "75b75e502a805961",
       "clips.txt": "2bc109b4d547d2f6",
       "docs/cenarios/carregar-slot.cs": "0a7f164ef97a753d",
       "docs/cenarios/demo-calendar.cs": "0cc9f52afb12d0a1",
@@ -19,8 +19,8 @@
     },
     "game": "1.014.5",
     "media": {
-      "webm": "79f88f2ac90ee9b3",
-      "webp": "2c047e0da78f4bc6"
+      "webm": "e31ca4ad5fbfa40c",
+      "webp": "3f31d3a66bdfabeb"
     }
   },
   "Hud": {
@@ -101,12 +101,12 @@
     }
   },
   "Journal": {
-    "date": "2027-01-01",
+    "date": "2027-01-02",
     "files": {
       "GK2Hud/Calendar/CalendarPage.cs": "3273c2713a2ac806",
       "GK2Hud/Journal/JournalTracker.cs": "33e21c5ef2689e4d",
       "GK2Hud/Journal/JournalView.cs": "45a6763b2d9f178c",
-      "GK2Hud/Names.cs": "cefc2dbcfb4e5347",
+      "GK2Hud/Names.cs": "75b75e502a805961",
       "clips.txt": "e0814dd8204e15ae",
       "docs/cenarios/carregar-slot.cs": "0a7f164ef97a753d",
       "docs/cenarios/demo-calendar.cs": "0cc9f52afb12d0a1",
@@ -116,18 +116,18 @@
     },
     "game": "1.014.5",
     "media": {
-      "webm": "c7f3ab51c0fc3f2f",
-      "webp": "0fd21ce83cfa8e8d"
+      "webm": "6687a1c17a8fa4cc",
+      "webp": "4c5079920e017b50"
     }
   },
   "Map": {
-    "date": "2027-01-01",
+    "date": "2027-01-02",
     "files": {
-      "GK2Map/MapModule.cs": "14c1a4816d711950",
-      "GK2Map/MapZoom.cs": "cda20bf956b2ff6f",
-      "GK2Map/PlaceView.cs": "4ed4aed2b0d2442f",
-      "GK2Map/Places.cs": "ee5418952960f700",
-      "GK2Map/TerrainMap.cs": "900ee922d691a2a3",
+      "GK2Map/MapModule.cs": "1f5256ab889dcfe3",
+      "GK2Map/MapZoom.cs": "1d0e22b39e2f9a1c",
+      "GK2Map/PlaceView.cs": "d0b2277ec0802371",
+      "GK2Map/Places.cs": "23c78896ce2322dc",
+      "GK2Map/TerrainMap.cs": "5f1541fd828d1e90",
       "clips.txt": "4d78252ea7e5bc46",
       "docs/cenarios/demo-map.cs": "8085bcfd23bf96ce",
       "docs/cenarios/fechar-janelas.cs": "6c62576d3fdc5a08",
@@ -137,15 +137,15 @@
     },
     "game": "1.014.5",
     "media": {
-      "webm": "9f349ce3ab56f9c2",
-      "webp": "a47a7a7abcaf6e04"
+      "webm": "b591ff289e4ea0b4",
+      "webp": "a83c59fa5f964367"
     }
   },
   "MapOrders": {
-    "date": "2027-01-01",
+    "date": "2027-01-02",
     "files": {
-      "GK2Map/MapModule.cs": "14c1a4816d711950",
-      "GK2Map/Orders.cs": "e8368032028c75cc",
+      "GK2Map/MapModule.cs": "1f5256ab889dcfe3",
+      "GK2Map/Orders.cs": "4dcfa040f3045533",
       "clips.txt": "e6d6473aa36bd8ea",
       "docs/cenarios/demo-orders.cs": "50160356fcb04bef",
       "docs/cenarios/fechar-janelas.cs": "6c62576d3fdc5a08",
@@ -156,26 +156,29 @@
     },
     "game": "1.014.5",
     "media": {
-      "webm": "60012a4c98e203d7",
-      "webp": "d50f16a320364020"
+      "webm": "ea3bcea9de3f947a",
+      "webp": "156d38966f1ab26b"
     }
   },
   "MapPlaces": {
-    "date": "2027-01-01",
+    "date": "2027-01-02",
     "files": {
-      "GK2Map/L10n.cs": "8134816679b09ba2",
-      "GK2Map/MapModule.cs": "14c1a4816d711950",
+      "GK2Hud/World/WorldContent.cs": "4efa5f81adcca118",
+      "GK2Hud/World/WorldTip.cs": "2b410ef9ee238bff",
+      "GK2Map/Coverage.cs": "b775639820b84ffa",
+      "GK2Map/L10n.cs": "93c8365735328e33",
+      "GK2Map/MapModule.cs": "1f5256ab889dcfe3",
       "GK2Map/MapPad.cs": "df04c0e00909ce43",
-      "GK2Map/MapZoom.cs": "cda20bf956b2ff6f",
-      "GK2Map/Orders.cs": "e8368032028c75cc",
+      "GK2Map/MapZoom.cs": "1d0e22b39e2f9a1c",
+      "GK2Map/Orders.cs": "4dcfa040f3045533",
       "GK2Map/Outline.cs": "232b01b4333ea851",
-      "GK2Map/PlaceInspect.cs": "27a7777cf7e92d3f",
-      "GK2Map/PlaceView.cs": "4ed4aed2b0d2442f",
-      "GK2Map/Places.cs": "ee5418952960f700",
-      "GK2Map/Plugin.cs": "98771154549f17b8",
-      "GK2Map/TerrainMap.cs": "900ee922d691a2a3",
+      "GK2Map/PlaceInspect.cs": "7d33aa01dd29ab8e",
+      "GK2Map/PlaceView.cs": "d0b2277ec0802371",
+      "GK2Map/Places.cs": "23c78896ce2322dc",
+      "GK2Map/Plugin.cs": "ff9ccfd8cc1b3dec",
+      "GK2Map/TerrainMap.cs": "5f1541fd828d1e90",
       "GK2Map/ZoneInfo.cs": "1a9b89e6b50720ae",
-      "clips.txt": "8db060cad52df470",
+      "clips.txt": "f6a68b22e5aecf54",
       "docs/cenarios/demo-map.cs": "8085bcfd23bf96ce",
       "docs/cenarios/fechar-janelas.cs": "6c62576d3fdc5a08",
       "docs/cenarios/hud-exterior-dia.cs": "df5f04f4e9866a77",
@@ -184,14 +187,14 @@
     },
     "game": "1.014.5",
     "media": {
-      "webm": "5e141f77395e52e9",
-      "webp": "a17433ae5902e6b5"
+      "webm": "62068b90f4d6dd1c",
+      "webp": "a3d97c9433a2fc57"
     }
   },
   "Quests": {
-    "date": "2027-01-01",
+    "date": "2027-01-02",
     "files": {
-      "GK2Hud/Names.cs": "cefc2dbcfb4e5347",
+      "GK2Hud/Names.cs": "75b75e502a805961",
       "GK2Hud/Quests/QuestContent.cs": "c06646e8d918b32c",
       "GK2Hud/Quests/QuestL10n.cs": "15b9d3a7875bd550",
       "GK2Hud/Quests/QuestModel.cs": "5740df22a9aa2e44",
@@ -205,8 +208,8 @@
     },
     "game": "1.014.5",
     "media": {
-      "webm": "1b3c8378747b72ff",
-      "webp": "f74a0532d8a1872f"
+      "webm": "8847b60bd787c536",
+      "webp": "e64d0ea805f376eb"
     }
   },
   "Refund": {
@@ -252,9 +255,9 @@
     }
   },
   "Tooltips": {
-    "date": "2027-01-01",
+    "date": "2027-01-02",
     "files": {
-      "GK2Hud/Names.cs": "cefc2dbcfb4e5347",
+      "GK2Hud/Names.cs": "75b75e502a805961",
       "GK2Hud/Tooltips/Index.cs": "ae6023f2f3feab12",
       "GK2Hud/Tooltips/L10n.cs": "26c2f7cf28f7775d",
       "GK2Hud/Tooltips/LeakSweeper.cs": "428160ea9cc62563",
@@ -262,10 +265,10 @@
       "GK2Hud/Tooltips/PinKeyControl.cs": "dbe1a9950be34e5b",
       "GK2Hud/Tooltips/PinStack.cs": "3b7710a6f7b0e1a2",
       "GK2Hud/Tooltips/TipPatch.cs": "cea59683dcd7d9d8",
-      "GK2Hud/Tooltips/TipWidgets.cs": "0754fbea3a9dd28c",
+      "GK2Hud/Tooltips/TipWidgets.cs": "a2712602d92fc890",
       "GK2Hud/Tooltips/TooltipContent.cs": "60113a761dbd040b",
       "GK2Hud/Tooltips/TooltipContext.cs": "123b43f5bbe96342",
-      "GK2Hud/Tooltips/TooltipFeature.cs": "52a92cf76e178d78",
+      "GK2Hud/Tooltips/TooltipFeature.cs": "5e55f69b0f7dac89",
       "clips.txt": "7f9d971abec12973",
       "docs/cenarios/demo-tooltips.cs": "03a834ce2783cb0a",
       "docs/cenarios/fechar-janelas.cs": "6c62576d3fdc5a08",
@@ -276,18 +279,18 @@
     },
     "game": "1.014.5",
     "media": {
-      "webm": "5648549a843d4f12",
-      "webp": "d719a2b471fb97a5"
+      "webm": "e2189d7dabb9f51b",
+      "webp": "ca5a2104ac0520b9"
     }
   },
   "Wheel": {
-    "date": "2027-01-01",
+    "date": "2027-01-02",
     "files": {
       "GK2Hud/Calendar/CalendarModel.cs": "940e7b11b43b47ab",
       "GK2Hud/Calendar/CalendarTooltip.cs": "c47aa3bdb0357f56",
       "GK2Hud/Calendar/WeekStrip.cs": "c869f329490f2751",
       "GK2Hud/Calendar/WheelFeature.cs": "86d454483b1a0336",
-      "GK2Hud/Names.cs": "cefc2dbcfb4e5347",
+      "GK2Hud/Names.cs": "75b75e502a805961",
       "clips.txt": "07e6a61a48e745ac",
       "docs/cenarios/alquimia-mesa.cs": "46c05463de76f7a0",
       "docs/cenarios/carregar-slot.cs": "0a7f164ef97a753d",
@@ -299,18 +302,18 @@
     },
     "game": "1.014.5",
     "media": {
-      "webm": "5ed3e82f6d0ff995",
-      "webp": "23ee611293a83af0"
+      "webm": "bd4b73e5d0f47a4a",
+      "webp": "2313d9e76c777304"
     }
   },
   "WheelCarousel": {
-    "date": "2027-01-01",
+    "date": "2027-01-02",
     "files": {
       "GK2Hud/Calendar/CalendarModel.cs": "940e7b11b43b47ab",
       "GK2Hud/Calendar/CalendarTooltip.cs": "c47aa3bdb0357f56",
       "GK2Hud/Calendar/WeekStrip.cs": "c869f329490f2751",
       "GK2Hud/Calendar/WheelFeature.cs": "86d454483b1a0336",
-      "GK2Hud/Names.cs": "cefc2dbcfb4e5347",
+      "GK2Hud/Names.cs": "75b75e502a805961",
       "clips.txt": "8d48b0932391c0b5",
       "docs/cenarios/alquimia-mesa.cs": "46c05463de76f7a0",
       "docs/cenarios/carregar-slot.cs": "0a7f164ef97a753d",
@@ -322,8 +325,8 @@
     },
     "game": "1.014.5",
     "media": {
-      "webm": "4b273eaf54f200e4",
-      "webp": "7290c5b0fbd9ee17"
+      "webm": "f2f7171f7eef1da5",
+      "webp": "80de0811d8680988"
     }
   },
   "WheelSpin": {
@@ -344,14 +347,15 @@
     }
   },
   "World": {
-    "date": "2027-01-01",
+    "date": "2027-01-02",
     "files": {
-      "GK2Hud/Names.cs": "cefc2dbcfb4e5347",
+      "GK2Hud/Names.cs": "75b75e502a805961",
       "GK2Hud/Tooltips/TooltipContent.cs": "60113a761dbd040b",
-      "GK2Hud/World/WorldContent.cs": "78b795147f040763",
-      "GK2Hud/World/WorldHoverFeature.cs": "85ddc016e20b5c06",
+      "GK2Hud/World/WorldContent.cs": "4efa5f81adcca118",
+      "GK2Hud/World/WorldHoverFeature.cs": "1c211afd8b2d5d1c",
       "GK2Hud/World/WorldProcesses.cs": "6d5954ff69db59f7",
-      "GK2Hud/World/WorldTargets.cs": "e312b1746842b610",
+      "GK2Hud/World/WorldTargets.cs": "06f8058e27bc58af",
+      "GK2Hud/World/WorldTip.cs": "2b410ef9ee238bff",
       "clips.txt": "fd19c3f473aa1b54",
       "docs/cenarios/demo-world.cs": "3e51b413f4fc2094",
       "docs/cenarios/fechar-janelas.cs": "6c62576d3fdc5a08",
@@ -361,8 +365,8 @@
     },
     "game": "1.014.5",
     "media": {
-      "webm": "31dbcbfe1377e01a",
-      "webp": "ff505ecc511217d2"
+      "webm": "f67d9c1e484581ae",
+      "webp": "f13b472746d4ffc7"
     }
   }
 }

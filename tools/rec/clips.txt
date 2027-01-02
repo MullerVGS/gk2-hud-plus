@@ -10,7 +10,7 @@ HudShowMax | docs/cenarios/fechar-janelas.cs; docs/cenarios/hud-exterior-dia.cs;
 HudDayPlate | docs/cenarios/fechar-janelas.cs; docs/cenarios/hud-exterior-dia.cs | docs/cenarios/demo-dayplate.cs | 0,0,560,240 | GK2Hud/Hud/HudFeature.cs GK2Hud/Hud/HudFader.cs GK2Hud/Hud/HudL10n.cs
 WheelSpin | docs/cenarios/fechar-janelas.cs; docs/cenarios/hud-exterior-dia.cs | docs/cenarios/demo-wheelspin.cs | 0,0,240,240 | GK2Hud/Hud/WheelSpinFeature.cs
 Map | docs/cenarios/fechar-janelas.cs; docs/cenarios/hud-exterior-dia.cs | docs/cenarios/demo-map.cs MODO=zoom | 372,182,1176,768 | GK2Map/MapZoom.cs GK2Map/PlaceView.cs GK2Map/Places.cs GK2Map/TerrainMap.cs GK2Map/MapModule.cs
-MapPlaces | docs/cenarios/fechar-janelas.cs; docs/cenarios/hud-exterior-dia.cs | docs/cenarios/demo-map.cs MODO=local | 372,182,1176,768 | GK2Map/*.cs
+MapPlaces | docs/cenarios/fechar-janelas.cs; docs/cenarios/hud-exterior-dia.cs | docs/cenarios/demo-map.cs MODO=local | 372,182,1176,768 | GK2Map/*.cs GK2Hud/World/WorldTip.cs GK2Hud/World/WorldContent.cs
 MapOrders | docs/cenarios/fechar-janelas.cs; docs/cenarios/hud-exterior-dia.cs; docs/cenarios/hudplus-funcionalidades.cs ACAO=ligar IDS=MapOrders; docs/cenarios/demo-orders.cs MODO=abrir | docs/cenarios/demo-orders.cs MODO=pedidos | 500,240,960,640 | GK2Map/Orders.cs GK2Map/MapModule.cs
 SaveLoad | docs/cenarios/fechar-janelas.cs; docs/cenarios/hud-exterior-dia.cs; docs/cenarios/gk2saves-salvar-varios.cs VEZES=2; docs/cenarios/fechar-janelas.cs | docs/cenarios/demo-saves.cs | 600,200,760,680 | GK2Saves/*.cs
 Refund | docs/cenarios/fechar-janelas.cs; docs/cenarios/hud-exterior-dia.cs | docs/cenarios/demo-refund.cs | 640,200,640,700 | GK2ZombieRefund/*.cs

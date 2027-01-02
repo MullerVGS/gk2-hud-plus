@@ -362,7 +362,6 @@
   "refund.pad": "Reembolsar ({0})",
   "refund.ask": "¿Reembolsar esta ventaja?\nRecuperas {0} y 1 {1}.",
   "map.look_inside": "Haz clic para ver el interior",
-  "map.making": "Fabricando",
   "map.contents": "Contenido",
   "map.outside": "Exterior",
   "map.door_enter": "Haz clic para entrar",

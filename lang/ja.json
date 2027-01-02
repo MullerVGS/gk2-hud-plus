@@ -342,7 +342,6 @@
   "refund.pad": "払い戻し（{0}）",
   "refund.ask": "このパークを|払い戻しますか？\n{0}と{1} 1 個が|戻ります。",
   "map.look_inside": "クリックで|中を|見る",
-  "map.making": "作成中",
   "map.contents": "中身",
   "map.outside": "屋外",
   "map.door_enter": "クリックで|入る",

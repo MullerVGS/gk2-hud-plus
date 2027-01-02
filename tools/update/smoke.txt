@@ -23,6 +23,9 @@ docs/cenarios/fechar-janelas.cs | fechadas |
 docs/cenarios/gk2map-zoom.cs | zoom índice | map-zoom
 docs/cenarios/gk2map-local.cs | vista ativa: True | map-local
 docs/cenarios/gk2map-local.cs ACAO=sair | vista ativa: False |
+docs/cenarios/gk2map-ir.cs X=-45 Z=20 ANDAR_X=40 SEGUNDOS=6 | a \(1\d\d[.,] |
+docs/cenarios/gk2map-ir.cs X=4 Z=17 | vista de |
+docs/cenarios/gk2map-inspecionar.cs ALVO=circular_saw CLICAR=false | hover circular_saw .*showing=True | map-tooltip
 docs/cenarios/fechar-janelas.cs | fechadas |
 docs/cenarios/hudplus-funcionalidades.cs ACAO=ligar IDS=SaveLoad,Refund | SaveLoad +ligada.*\n.*Refund +ligada |
 docs/cenarios/hudplus-funcionalidades.cs ACAO=ciclo | (?s)\A(?!.*religou=False)(?!.*desligou=False).*religou=True |

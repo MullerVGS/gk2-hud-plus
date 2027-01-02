@@ -11,10 +11,8 @@ using Object = UnityEngine.Object;
 namespace GK2Hud.World
 {
     /// <summary>
-    /// Tooltip ao parar o mouse sobre algo em andamento no mundo (craft, canteiro, corpo...). Mostra o UITooltip nativo
-    /// ancorado num RectTransform proxy invisível (filho do UIRoot) que acompanha a posição de tela do objeto: o tooltip
-    /// segue a câmera e o botão de fixar do <see cref="TooltipFeature"/> clona o singleton como em qualquer outro tooltip.
-    /// Escolha do alvo a ~5 Hz; conteúdo refeito a ~4 Hz e só redesenhado quando muda (sem piscar, sem som repetido).
+    /// Tooltip ao parar o mouse sobre algo em andamento no mundo (craft, canteiro, corpo...). O desenho é do
+    /// <see cref="WorldTip"/>, o mesmo da vista do mapa; aqui fica quando mostrar e para qual objeto. Escolha do alvo a ~5 Hz; conteúdo refeito a ~4 Hz e só redesenhado quando muda (sem piscar, sem som repetido).
     /// Só leitura do estado do jogo.
     /// </summary>
     internal sealed class WorldHoverFeature : IDisposable
@@ -30,13 +28,11 @@ namespace GK2Hud.World
         internal readonly WorldTargets Targets = new WorldTargets();
         internal readonly WorldContent Content = new WorldContent();
 
-        private RectTransform proxy;
+        private WorldTip tip;
         private WorldTarget target;
         private float targetSince, stillSince, nextPick, nextRefresh;
         private Vector2 stillAnchor;
-        private bool showing, dismissed;
-        private string shownSig;
-        private string[] shownKeys;   // chaves por item do que está à mostra (redesenho no lugar)
+        private bool dismissed;
         private bool loggedError;
         private readonly List<RaycastResult> uiHits = new List<RaycastResult>();
         private PointerEventData pointer;
@@ -48,18 +44,17 @@ namespace GK2Hud.World
         public WorldHoverFeature(HarmonyLib.Harmony harmony, ConfigEntry<float> delay)
         {
             this.delay = delay;
-            TipWidgets.Acquire(harmony, true);
+            TipWidgets.Acquire(harmony, TipWidgets.User.World);
             Current = this;
             int orphans = DestroyOrphans();
             if (orphans > 0) HudModule.Log.LogInfo($"proxies de mundo órfãos destruídos: {orphans}");
+            tip = new WorldTip(ProxyName, Content);
         }
 
         public void Dispose()
         {
-            HideOwn();
+            tip.Dispose();
             TipWidgets.Release();
-            if (proxy != null) Object.Destroy(proxy.gameObject);
-            proxy = null;
             target = null;
             if (Current == this) Current = null;
         }
@@ -86,7 +81,7 @@ namespace GK2Hud.World
             {
                 if (!loggedError) HudModule.Log.LogError("hover no mundo: " + ex);
                 loggedError = true;
-                HideOwn();
+                tip.Hide();
                 target = null;
             }
         }
@@ -113,12 +108,10 @@ namespace GK2Hud.World
                 WorldTarget picked = OverUI(mouse) ? null : Targets.Pick(mouse);
                 if (!WorldTarget.Same(picked, target))
                 {
-                    HideOwn();
-                    TooltipFeature.Current?.ReleaseSuppress(proxy);
+                    tip.Release();
                     target = picked;
                     targetSince = now;
                     dismissed = false;
-                    shownSig = null;
                 }
                 else if (picked != null)
                 {
@@ -127,35 +120,33 @@ namespace GK2Hud.World
             }
             if (target == null || !target.Alive) { Lose(); return; }
 
-            if (!EnsureProxy()) return;
             target.UpdateRect();
-            PlaceProxy(target.Rect);
+            if (!tip.Place(target.Rect)) return;
 
-            if (showing && !UITooltip.IsTooltipShowingAtTarget(proxy))
+            if (tip.Taken)
             {
-                // Outro tooltip tomou o singleton ou ele foi fixado (PinNative esconde o nativo): não volta por cima.
-                showing = false;
+                tip.Hide();   // não volta por cima do que tomou o lugar
                 dismissed = true;
             }
             if (dismissed) return;
 
-            if (!showing)
+            if (!tip.Showing)
             {
                 // Tentativas a 4 Hz: se o funil recusar (alvo recém-fixado sob o mouse), não remonta o conteúdo por frame.
                 if (now - Mathf.Max(stillSince, targetSince) < delay.Value || now < nextRefresh) return;
                 nextRefresh = now + RefreshInterval;
-                Show(true);
+                tip.Show(target, false, true);
             }
             else if (now >= nextRefresh)
             {
                 nextRefresh = now + RefreshInterval;
-                Show(false);
+                tip.Show(target, false, false);
             }
         }
 
         private void Lose()
         {
-            HideOwn();
+            tip.Hide();
             target = null;
             dismissed = false;
         }
@@ -212,84 +203,10 @@ namespace GK2Hud.World
             return false;
         }
 
-        private bool EnsureProxy()
-        {
-            if (proxy != null) return true;
-            UITooltip native = Native.Instance;
-            if (native == null || native.transform.parent == null) return false;
-            var go = new GameObject(ProxyName, typeof(RectTransform));
-            proxy = (RectTransform)go.transform;
-            proxy.SetParent(native.transform.parent, false);
-            proxy.anchorMin = proxy.anchorMax = proxy.pivot = new Vector2(0.5f, 0.5f);
-            return true;
-        }
-
-        /// <summary>Retângulo em px de tela → RectTransform sob o canvas overlay (posição de mundo = px de tela).</summary>
-        private void PlaceProxy(Rect r)
-        {
-            Vector3 scale = proxy.lossyScale;
-            float sx = Mathf.Max(0.0001f, scale.x), sy = Mathf.Max(0.0001f, scale.y);
-            proxy.sizeDelta = new Vector2(r.width / sx, r.height / sy);
-            proxy.position = new Vector3(r.center.x, r.center.y, proxy.position.z);
-        }
-
-        private void Show(bool first)
-        {
-            List<LazyWidgetDataBase> list = Content.Build(target);
-            if (list == null || list.Count == 0)
-            {
-                HideOwn();
-                return;
-            }
-            string sig = WorldContent.Signature(list);
-            if (!first && sig == shownSig) return;
-            UITooltip native = Native.Instance;
-            // Só textos mudaram (contagem, quanto falta): redesenha no lugar, sem refazer o tooltip nativo.
-            if (!first && shownSig != null && UITooltip.IsTooltipShowingAtTarget(proxy) && TipPatch.TryPatch(native, list, shownKeys, out string[] keys))
-            {
-                shownSig = sig;
-                shownKeys = keys;
-                return;
-            }
-            Native.ShowAt.Invoke(native, new object[] { list, proxy, UIBasicBubble.ForceCornerPosition.Auto, true, Vector2.zero, TooltipPlacementPriority.TopRight });
-            // O fade nativo (duração 0) zera o alfa por um frame: na atualização ele já estava visível.
-            if (!first) { CanvasGroup g = Native.GroupOf(native); if (g != null) g.alpha = 1f; }
-            showing = UITooltip.IsTooltipShowingAtTarget(proxy);
-            shownSig = sig;
-            shownKeys = TipPatch.Keys(list);
-        }
-
-        private void HideOwn()
-        {
-            if (showing && proxy != null && UITooltip.IsTooltipShowingAtTarget(proxy)) UITooltip.Hide();
-            showing = false;
-            shownSig = null;
-        }
-
-        /// <summary>Conteúdo vivo para a bolha fixada a partir do tooltip de mundo (null se o alvo não é o proxy).</summary>
-        internal Func<List<LazyWidgetDataBase>> LiveFor(RectTransform tooltipTarget)
-        {
-            if (tooltipTarget == null || tooltipTarget != proxy || target == null) return null;
-            WorldTarget t = target;
-            return () => Content.BuildLive(t);
-        }
-
-        /// <summary>Ponto de tela do objeto sob o tooltip de mundo, para a bolha fixada andar com ele (null fora de alcance).</summary>
-        internal Func<Vector2?> AnchorFor(RectTransform tooltipTarget)
-        {
-            if (tooltipTarget == null || tooltipTarget != proxy || target == null) return null;
-            WorldTarget t = target;
-            return () => t.Alive ? (Vector2?)WorldTargets.Project(t.Pivot) : null;
-        }
-
-        internal bool IsProxy(RectTransform rt) => rt != null && rt == proxy;
-
         /// <summary>Resumo do estado para os cenários.</summary>
         internal string Describe()
         {
-            return "target=" + (target?.Describe() ?? "-") + " showing=" + showing + " dismissed=" + dismissed
-                + " proxy=" + (proxy != null ? proxy.position.ToString("0") + " " + proxy.sizeDelta.ToString("0") : "-")
-                + " nativeAtProxy=" + (proxy != null && UITooltip.IsTooltipShowingAtTarget(proxy));
+            return "target=" + (target?.Describe() ?? "-") + " showing=" + tip.Showing + " dismissed=" + dismissed + tip.Describe();
         }
     }
 }

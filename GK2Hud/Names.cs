@@ -69,6 +69,20 @@ namespace GK2Hud
         public static string Wgo(string id)
         {
             if (string.IsNullOrEmpty(id)) return null;
+            if (wgoLang != LLBase.CurrentLang) { wgoNames.Clear(); wgoLang = LLBase.CurrentLang; }
+            if (!wgoNames.TryGetValue(id, out string name)) wgoNames[id] = name = FindWgo(id);
+            return name;
+        }
+
+        /// <summary>
+        /// Nomes já achados, por idioma. Cada <c>LLBase.L</c> percorre a lista inteira de apelidos, e um objeto sem nome
+        /// passa por várias chaves: alguns milissegundos por id.
+        /// </summary>
+        private static readonly Dictionary<string, string> wgoNames = new Dictionary<string, string>();
+        private static string wgoLang;
+
+        private static string FindWgo(string id)
+        {
             string n = Text(id) ?? Text(Regex.Replace(id, "_\\d+$", "")) ?? (id.EndsWith("_empty") ? Text(id.Substring(0, id.Length - 6)) : null);
             if (n != null) return n;
             n = BuildingName(id);

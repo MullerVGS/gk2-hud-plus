@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using GK2Hud;
+using GK2Hud.Tooltips;
 using HarmonyLib;
 using LazyBearTechnology;
 using TMPro;
@@ -77,7 +78,7 @@ namespace GK2Map
             WorldZoneData warehouse = world.GetWorldZoneDataById("warehouse");
             WorldZoneData cellar = world.GetWorldZoneDataById("warehouse_cellar");
 
-            TextStyle header = PlaceInspect.Style("headerTextStyle"), text = PlaceInspect.Style("descriptionTextStyle");
+            TextStyle header = Native.Style("headerTextStyle"), text = Native.Style("descriptionTextStyle");
             // Fileiras de até duas células (três passam da largura do tooltip). Cada célula lê o "entregue" do
             // inventário da fileira; o mesmo item pedido duas vezes vai para outra fileira para as contas não somarem. As
             // linhas de texto seguem a ordem de leitura das células.

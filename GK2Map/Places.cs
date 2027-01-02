@@ -1,9 +1,13 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
+using System.Threading.Tasks;
 using System.Text.RegularExpressions;
 using HarmonyLib;
 using LazyBearTechnology;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.UI;
 
 namespace GK2Map
@@ -14,7 +18,10 @@ namespace GK2Map
         public bool Outdoor;
         public string DoorId;
         public string ZoneId;
-        public string Title;
+        public string Title => title ?? (title = NamedZone == null ? string.Empty : LLBase.L("wz_" + NamedZone));
+        /// <summary>Zona que dá o nome ao lugar; o texto só é procurado quando alguém o mostra.</summary>
+        public string NamedZone;
+        private string title;
         /// <summary>Preset de luz e som do lugar ("outdoor", "indoor", "church", "dungeons").</summary>
         public string Light;
         /// <summary>Posição da setinha na arte do mapa (unidades do canvas, a partir do centro do mapa).</summary>
@@ -44,6 +51,7 @@ namespace GK2Map
         private const float MatchRadius = 30f;
         private const float DoorTolerance = 6f;
         private const float CorridorMargin = 5f;
+        private const float MaxLift = 4f;   // um platô aparece mais acima do que o z dele
         private static readonly FieldInfo ExpressionText = AccessTools.Field(typeof(LazyExpression), "expressionString");
         private static readonly AccessTools.FieldRef<TeleportPointGraph, List<IndoorAreaData>> AreasRef =
             AccessTools.FieldRefAccess<TeleportPointGraph, List<IndoorAreaData>>("indoorAreas");
@@ -51,16 +59,22 @@ namespace GK2Map
         public readonly List<Place> ArrowPlaces = new List<Place>();
         public readonly List<Door> Doors = new List<Door>();
         public readonly List<Bounds> KnownWorld = new List<Bounds>();
+        public readonly List<Bounds> UnknownWorld = new List<Bounds>();
+        public int VisitedCount => visited.Count;
         /// <summary>Lugares de construção da cidade (placas de reparo): objetos onde alguma <c>TownBuildingDef</c> pode ser erguida.</summary>
         public readonly List<WgoData> Sites = new List<WgoData>();
         public WorldZone[] Zones = new WorldZone[0];
+
+        private static WorldZone[] zones;   // as mesmas enquanto o mundo estiver carregado
+        private static List<WGODef> doorDefs;   // o balanço não muda com o jogo aberto
+        private static readonly Dictionary<string, string> Lights = new Dictionary<string, string>();
 
         private List<IndoorAreaData> areas;
         private List<string> visited;
         private Vector2 mapSize;
         private Vector3 worldMin, worldMax;
 
-        public static Atlas Build(RectTransform map, List<Vector2> arrows, List<Rect> knownMapRects)
+        public static Atlas Build(RectTransform map, List<Vector2> arrows, List<Rect> knownMapRects, List<Rect> unknownMapRects)
         {
             var a = new Atlas();
             TeleportPointGraph graph = TeleportPointGraph.Instance;
@@ -68,22 +82,18 @@ namespace GK2Map
             if (graph == null || gui == null || MainGame.Instance == null || MainGame.Instance.GameSave == null) return a;
             a.areas = AreasRef(graph);
             a.visited = MainGame.Instance.GameSave.knowledgeSystem.visitedWorldZones;
-            a.Zones = Object.FindObjectsByType<WorldZone>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            if (zones == null || zones.Length == 0 || zones.Any(z => z == null)) zones = UnityEngine.Object.FindObjectsByType<WorldZone>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            a.Zones = zones;
             a.mapSize = map.sizeDelta;
             a.worldMin = gui.WorldMin.position;
             a.worldMax = gui.WorldMax.position;
-            if (knownMapRects != null)
-                foreach (Rect r in knownMapRects)
-                {
-                    Vector3 lo = a.MapToWorld(r.min), hi = a.MapToWorld(r.max);
-                    var b = new Bounds();
-                    b.SetMinMax(new Vector3(Mathf.Min(lo.x, hi.x), -100f, Mathf.Min(lo.z, hi.z)), new Vector3(Mathf.Max(lo.x, hi.x), 100f, Mathf.Max(lo.z, hi.z)));
-                    a.KnownWorld.Add(b);
-                }
+            foreach (Rect r in knownMapRects) a.KnownWorld.Add(a.RegionBox(r));
+            foreach (Rect r in unknownMapRects) a.UnknownWorld.Add(a.RegionBox(r));
 
-            foreach (WGODef def in GameBalance.Me.GetDataCollection<WGODef>())
+            if (doorDefs == null)
+                doorDefs = GameBalance.Me.GetDataCollection<WGODef>().Where(d => d != null && d.teleportDestinationWgoIds != null && d.teleportDestinationWgoIds.Count > 0).ToList();
+            foreach (WGODef def in doorDefs)
             {
-                if (def == null || def.teleportDestinationWgoIds == null || def.teleportDestinationWgoIds.Count == 0) continue;
                 WgoData door = MainGame.WorldData.GetWgoData(def.id);
                 if (door == null || door.IsHidden) continue;
                 foreach (string destId in def.teleportDestinationWgoIds)
@@ -162,7 +172,7 @@ namespace GK2Map
                     if (d < best) { best = d; named = k; }
                 }
             }
-            var place = new Place { DoorId = door.Data.id, ZoneId = zone != null ? zone.Id : null, Title = LLBase.L("wz_" + named.Id), Light = door.Light, Area = area };
+            var place = new Place { DoorId = door.Data.id, ZoneId = zone != null ? zone.Id : null, NamedZone = named.Id, Light = door.Light, Area = area };
             if (zone != null)
             {
                 Bounds zb = zone.ZoneCollider.bounds;
@@ -192,14 +202,22 @@ namespace GK2Map
         public Place OutdoorAt(Vector3 p, float tolerance = 0f)
         {
             if (KnownWorld.Count == 0 || !InKnownWorld(p, tolerance)) return null;
-            return new Place { Outdoor = true, Light = "outdoor", Center = p, Boxes = KnownWorld, Title = string.Empty };
+            return new Place { Outdoor = true, Light = "outdoor", Center = p, Boxes = KnownWorld };
         }
 
         public Place OutdoorAtMap(Vector2 mapPos)
         {
             Vector3 p = MapToWorld(mapPos);
-            p.y = GroundY(p);
-            return OutdoorAt(p);
+            if (!InKnownWorld(p)) return null;
+            Coverage seen = Coverage.Current;
+            if (seen != null)
+            {
+                seen.Finish();
+                Vector2 at = seen.FromMap(p.x, p.z);
+                p.y = seen.Height(at);
+                p.z = at.y - p.y * Coverage.Lift;
+            }
+            return OutdoorAt(p, DoorTolerance);
         }
 
         public bool InKnownWorld(Vector3 p, float tolerance = 0f)
@@ -216,9 +234,52 @@ namespace GK2Map
             return zone != null && visited.Contains(zone.Id) ? zone : null;
         }
 
-        /// <summary>Zonas visitadas cujo colisor toca o retângulo (XZ) dado: de onde saem os objetos inspecionáveis.</summary>
-        public void VisitedZonesIn(Vector3 center, float halfX, float halfZ, List<WorldZone> into)
+        /// <summary>
+        /// Onde o jogador já esteve ou pode chegar: as portas da rua, as zonas visitadas, ele mesmo e, nas regiões
+        /// conhecidas, personagens e objetos de uso (há trechos sem porta nem zona). A <see cref="Coverage"/> parte daqui.
+        /// </summary>
+        public List<Bounds> Reached()
         {
+            var list = new List<Bounds>();
+            var around = new Vector3(6f, 4f, 6f);
+            foreach (Door d in Doors)
+            {
+                if (AreaOf(d.Data.Position) == null) list.Add(new Bounds(d.Data.Position, around));
+                if (AreaOf(d.Dest.Position) == null) list.Add(new Bounds(d.Dest.Position, around));
+            }
+            foreach (WorldZone z in Zones)
+            {
+                if (z == null || z.ZoneCollider == null || !visited.Contains(z.Id)) continue;
+                Bounds b = z.ZoneCollider.bounds;
+                if (b.size.x >= 1f && b.size.z >= 1f && AreaOf(b.center) == null) list.Add(new Bounds(b.center, new Vector3(b.size.x, 40f, b.size.z)));
+            }
+            if (MainGame.PlayerController != null && AreaOf(MainGame.PlayerController.transform.position) == null)
+                list.Add(new Bounds(MainGame.PlayerController.transform.position, around));
+            foreach (List<WgoData> same in MainGame.WorldData.Cache.wgoDataByIdsCache.Values)
+                foreach (WgoData w in same)
+                {
+                    if (w == null || w.IsHidden || w.Definition == null) continue;
+                    WGODef.InteractionType kind = w.Definition.interactionType;
+                    if (kind == WGODef.InteractionType.None || kind == WGODef.InteractionType.Work) continue;
+                    if (InKnownWorld(w.Position) && AreaOf(w.Position) == null) list.Add(new Bounds(w.Position, around));
+                }
+            return list;
+        }
+
+        private Bounds RegionBox(Rect r)
+        {
+            Vector3 lo = MapToWorld(r.min), hi = MapToWorld(r.max);
+            var b = new Bounds();
+            b.SetMinMax(new Vector3(Mathf.Min(lo.x, hi.x), -100f, Mathf.Min(lo.z, hi.z)), new Vector3(Mathf.Max(lo.x, hi.x), 100f, Mathf.Max(lo.z, hi.z)));
+            return b;
+        }
+
+        /// <summary>Zonas visitadas cujo colisor toca a vista: de onde saem os objetos inspecionáveis.</summary>
+        public void VisitedZonesIn(PlaceView view, List<WorldZone> into)
+        {
+            Vector3 center = view.Focus;
+            Vector2 half = view.ViewHalfExtents();
+            float halfX = half.x + 2f, halfZ = half.y + 2f + MaxLift;
             into.Clear();
             foreach (WorldZone z in Zones)
             {
@@ -230,27 +291,18 @@ namespace GK2Map
             }
         }
 
-        /// <summary>Altura do chão: a da zona com colisor mais próxima no mundo aberto (o mapa não guarda altura).</summary>
-        private float GroundY(Vector3 p)
-        {
-            float best = float.MaxValue, y = 0f;
-            foreach (WorldZone z in Zones)
-            {
-                if (z == null || z.ZoneCollider == null) continue;
-                Bounds b = z.ZoneCollider.bounds;
-                if (b.size.x < 1f || b.size.z < 1f || AreaOf(b.center) != null) continue;
-                float dx = Mathf.Max(0f, Mathf.Abs(p.x - b.center.x) - b.extents.x), dz = Mathf.Max(0f, Mathf.Abs(p.z - b.center.z) - b.extents.z);
-                float d = dx * dx + dz * dz;
-                if (d < best) { best = d; y = z.GroundPlaneY; }
-            }
-            return y;
-        }
-
         /// <summary>
         /// A porta teleporta por expressão (<c>TeleportTo("destino", "preset", ...)</c>); o preset é o segundo
         /// argumento. Porta que teleporta por grafo usa "indoor" para interior e "outdoor" para a rua.
         /// </summary>
         private static string LightOf(WGODef def, string destId, bool destIndoor)
+        {
+            string key = def.id + "|" + destId;
+            if (!Lights.TryGetValue(key, out string light)) Lights[key] = light = ReadLight(def, destId);
+            return light ?? (destIndoor ? "indoor" : "outdoor");
+        }
+
+        private static string ReadLight(WGODef def, string destId)
         {
             foreach (CustomInteraction ci in new[] { def.customInteraction, def.customInteraction2 })
             {
@@ -263,7 +315,7 @@ namespace GK2Map
                     if (m.Success) return m.Groups[1].Value;
                 }
             }
-            return destIndoor ? "indoor" : "outdoor";
+            return null;
         }
 
         public IndoorAreaData AreaOf(Vector3 pos)
@@ -317,30 +369,46 @@ namespace GK2Map
         private static readonly Color32 ArrowDark = new Color32(253, 150, 33, 255);
 
         /// <summary>
-        /// Acha as setinhas na textura do mapa: grupos de 6–7×4 pixels com as duas cores da seta. Devolve posições em
-        /// unidades do canvas a partir do centro do mapa. A textura não é legível, então passa por um RenderTexture.
+        /// Acha as setinhas na textura do mapa: grupos de 6–7×4 pixels com as duas cores da seta. Entrega posições em
+        /// unidades do canvas a partir do centro do mapa. A textura não é legível, então passa por um RenderTexture; a
+        /// leitura não espera a GPU e a busca (1,4 milhão de pixels) roda fora da thread do jogo.
         /// </summary>
-        public static List<Vector2> FindArrows(Image mapImage, Vector2 mapSize)
+        public static void FindArrows(Image mapImage, Vector2 mapSize, Action<List<Vector2>> done)
         {
-            var result = new List<Vector2>();
-            Sprite sprite = mapImage != null ? mapImage.sprite : null;
-            if (sprite == null || sprite.texture == null) return null;
+            Sprite sprite = mapImage.sprite;
             Texture tex = sprite.texture;
             int w = tex.width, h = tex.height;
             RenderTexture rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32);
             RenderTexture prev = RenderTexture.active;
             Graphics.Blit(tex, rt);
             RenderTexture.active = rt;
+            Rect r = sprite.rect;
+            if (SystemInfo.supportsAsyncGPUReadback)
+            {
+                RenderTexture.active = prev;
+                AsyncGPUReadback.Request(rt, 0, TextureFormat.RGBA32, q =>
+                {
+                    RenderTexture.ReleaseTemporary(rt);
+                    if (q.hasError) { done(new List<Vector2>()); return; }
+                    Color32[] px = q.GetData<Color32>().ToArray();
+                    Task.Run(() => done(Scan(px, w, h, r, mapSize)));
+                });
+                return;
+            }
             var copy = new Texture2D(w, h, TextureFormat.RGBA32, false);
             copy.ReadPixels(new Rect(0, 0, w, h), 0, 0);
             RenderTexture.active = prev;
             RenderTexture.ReleaseTemporary(rt);
-            Color32[] px = copy.GetPixels32();
-            Object.Destroy(copy);
+            Color32[] all = copy.GetPixels32();
+            UnityEngine.Object.Destroy(copy);
+            Task.Run(() => done(Scan(all, w, h, r, mapSize)));
+        }
 
+        private static List<Vector2> Scan(Color32[] px, int w, int h, Rect r, Vector2 mapSize)
+        {
+            var result = new List<Vector2>();
             var seen = new bool[px.Length];
             var stack = new Stack<int>();
-            Rect r = sprite.rect;
             for (int i = 0; i < px.Length; i++)
             {
                 if (seen[i] || !IsArrow(px[i])) continue;

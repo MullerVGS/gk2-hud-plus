@@ -20,6 +20,8 @@ namespace GK2Hud.World
         public Rect BodyRect;        // px de tela: só o objeto
         public Vector2 Center;       // px de tela: centro visual do objeto
         public bool RayHit;          // atingido pelo raycast físico do mouse nesta escolha
+        /// <summary>Vista do mapa: o objeto tem tooltip mesmo sem nada em andamento (nome e, no detalhe, qualidade e conteúdo).</summary>
+        public bool Idle { get; set; }
 
         /// <summary>
         /// Wgo: view ativa e ainda ligada a este WgoData. Corpo: DropView é poolable (DropView.cs:11,195,225), então exige
@@ -108,6 +110,7 @@ namespace GK2Hud.World
         private readonly List<KeyValuePair<DropData, DropView>> dropBuffer = new List<KeyValuePair<DropData, DropView>>();
         private readonly RaycastHit[] hits = new RaycastHit[32];
         private float nextRebuild;
+        private static readonly int SpriteInvisible = Shader.PropertyToID("_SpriteInvisible");
         private static readonly Vector3[] Corners = new Vector3[4];
 
         public int Count => candidates.Count;
@@ -136,14 +139,17 @@ namespace GK2Hud.World
                 c.UpdateBody();
                 Rect b = c.BodyRect;
                 if (b.xMax < -BubbleReachX || b.xMin > sw + BubbleReachX || b.yMax < 0f || b.yMin > sh) continue;
-                if (mouse.x >= b.xMin - BubbleReachX && mouse.x <= b.xMax + BubbleReachX && mouse.y >= b.yMin && mouse.y <= b.yMax + BubbleReachUp)
-                    c.AddBubble();
+                if (NearBubble(b, mouse)) c.AddBubble();
                 if (!c.RayHit && !c.Rect.Contains(mouse)) continue;
                 float score = (c.Center - mouse).magnitude - (c.RayHit ? RayBonus : 0f);
                 if (score < bestScore) { bestScore = score; best = c; }
             }
             return best;
         }
+
+        /// <summary>O ponteiro está perto o bastante para a bolha nativa do objeto (que fica sobre ele) ser medida.</summary>
+        internal static bool NearBubble(Rect body, Vector2 mouse) =>
+            mouse.x >= body.xMin - BubbleReachX && mouse.x <= body.xMax + BubbleReachX && mouse.y >= body.yMin && mouse.y <= body.yMax + BubbleReachUp;
 
         public void Invalidate() => nextRebuild = 0f;
 
@@ -215,7 +221,11 @@ namespace GK2Hud.World
                 }
                 if (skip) continue;
                 string n = r.name;
-                if (n.EndsWith("_sh", StringComparison.Ordinal) || n.Contains("blackout") || n.Contains("LightFaker") || n.Contains("shadow")) continue;
+                // "-hed", "-bdy"...: cópias de lado do sprite do personagem, só para luz e sombra.
+                if (n == "sh" || n.StartsWith("-", StringComparison.Ordinal) || n.EndsWith("_sh", StringComparison.Ordinal) || n.Contains("blackout")
+                    || n.Contains("LightFaker") || n.IndexOf("shadow", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                Material m = r.sharedMaterial;
+                if (m != null && m.HasProperty(SpriteInvisible) && m.GetFloat(SpriteInvisible) > 0.5f) continue;
                 if (r.bounds.size.y < 0.25f) TmpFlat.Add(r);
                 else TmpSolid.Add(r);
             }
@@ -256,7 +266,7 @@ namespace GK2Hud.World
             {
                 c.UpdateBody();
                 Rect b = c.BodyRect;
-                if (mouse.x >= b.xMin - BubbleReachX && mouse.x <= b.xMax + BubbleReachX && mouse.y >= b.yMin && mouse.y <= b.yMax + BubbleReachUp) { c.AddBubble(); bubbles++; }
+                if (NearBubble(b, mouse)) { c.AddBubble(); bubbles++; }
             }
             return $"{wgos.Count} Wgo ({near} perto da tela) · reconstrução {rebuild:0.00} ms · escolha {sw.Elapsed.TotalMilliseconds:0.00} ms ({bubbles} bolhas medidas)";
         }

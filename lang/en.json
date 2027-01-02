@@ -362,7 +362,6 @@
   "refund.pad": "Refund ({0})",
   "refund.ask": "Refund this perk?\n{0} and 1 {1} back.",
   "map.look_inside": "Click to look inside",
-  "map.making": "Making",
   "map.contents": "Inside",
   "map.outside": "Outside",
   "map.door_enter": "Click to go in",

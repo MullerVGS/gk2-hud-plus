@@ -20,6 +20,9 @@
     <Compile Include="../GK2Crafting/**/*.cs" Exclude="../GK2Crafting/Plugin.cs;../GK2Crafting/bin/**;../GK2Crafting/obj/**" Link="GK2Crafting/%(RecursiveDir)%(Filename)%(Extension)" />
     <!-- BurstableBounds (limites dos ladrilhos de terreno, GK2Map) usa float3. -->
     <Reference Include="$(Refs)/Managed/Unity.Mathematics.dll" Private="false" />
+    <!-- Bases do AstarPath (malha de navegação, GK2Map/Coverage.cs). -->
+    <Reference Include="$(Refs)/Managed/PackageTools.dll" Private="false" />
+    <Reference Include="$(Refs)/Managed/Drawing.dll" Private="false" />
     <!-- Menu: clipes de pré-visualização (VideoPlayer). -->
     <Reference Include="$(Refs)/Managed/UnityEngine.VideoModule.dll" Private="false" />
     <!-- Cenas expandidas dos cartões do calendário. -->

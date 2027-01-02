@@ -362,7 +362,6 @@
   "refund.pad": "Rembourser (+{0})",
   "refund.ask": "Rembourser ce Talent ?\nVous récupérez {0} et 1 {1}.",
   "map.look_inside": "Cliquez pour voir l'intérieur",
-  "map.making": "En production",
   "map.contents": "Contenu",
   "map.outside": "Extérieur",
   "map.door_enter": "Cliquez pour entrer",

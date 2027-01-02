@@ -1,23 +1,24 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Reflection;
+using GK2Hud.Tooltips;
+using GK2Hud.World;
 using GK2Shared;
 using HarmonyLib;
 using LazyBearTechnology;
 using TMPro;
-using Unity.Collections;
 using UnityEngine;
-using UnityEngine.Rendering;
 using UnityEngine.UI;
 
 namespace GK2Map
 {
     /// <summary>
-    /// Vista de um interior a partir do mapa. Não cria câmera nem carrega cena: o mundo inteiro (interiores incluídos)
-    /// vive na mesma cena e só é ligado por pedaços conforme a câmera do mundo. A vista desliga o Cinemachine, leva a
-    /// câmera do mundo para o local com o dobro do campo de visão e pede ao <c>ChunkManager</c> que refaça a
-    /// visibilidade só quando a câmera anda. Na janela, o pergaminho e o fundo da moldura somem e o mundo aparece
+    /// Vista do mundo (interior ou ar livre) a partir do mapa. Não cria câmera nem carrega cena: o mundo inteiro
+    /// (interiores incluídos) vive na mesma cena e só é ligado por pedaços conforme a câmera do mundo. A vista desliga o
+    /// Cinemachine, leva a câmera do mundo para o local e liga só o que cabe no vão da janela, do centro para as bordas,
+    /// com um limite de tempo por quadro (<see cref="Load"/>). Ao ar livre ela anda por tudo o que o jogador já viu e o
+    /// resto fica no preto (<see cref="Coverage"/>). Na janela, o pergaminho e o fundo da moldura somem e o mundo aparece
     /// pelo vão; ao sair (scroll para trás, botão direito, fechar a janela ou trocar de aba) tudo volta como estava.
     /// </summary>
     internal class PlaceView : MonoBehaviour
@@ -69,7 +70,9 @@ namespace GK2Map
 
         private readonly List<Frame> stack = new List<Frame>();
         private TextMeshProUGUI title;
+        private const float TitleSeconds = 2f;   // a qualidade soma todos os objetos da zona
         private float nextTitle;
+        private WorldZone titleZone;
         private bool anchoring;
         private Vector2 anchorPx;
         private Vector3 anchorWorld;
@@ -79,7 +82,7 @@ namespace GK2Map
         public Atlas Atlas => owner.Atlas;
         public float Ortho => ortho;
         public Vector3 Focus => focus;
-        private WorldZoneWidget hudZone;
+        private static WorldZoneWidget hudZone;
         public Camera Camera => cam;
         public RectTransform Viewport => owner.Scroll.viewport;
 
@@ -110,7 +113,9 @@ namespace GK2Map
             BuildUi();
             savedLight = EnvironmentEngine.Instance != null ? LightField.GetValue(EnvironmentEngine.Instance) as TimeOfDayPresets : null;
             outline.Attach(cam);
-            StartCoroutine(ProbeVoid());
+            // Com a tela ampliada pelo jogo (pixel maior que 2) a câmera desenha um pouco além da tela: mede a escala real.
+            float px = WorldTargets.Project(cam.transform.position + cam.transform.right).x - WorldTargets.Project(cam.transform.position).x;
+            if (px > 1f) unitScale = Screen.height / (2f * savedOrtho * px);
             Show(place, place.Center, place.Outdoor ? 0 : -1);
         }
 
@@ -124,11 +129,13 @@ namespace GK2Map
             anchoring = false;
             pressed = dragging = false;
             hasLastGround = false;
-            voidPush = Vector2.zero;
+            terrain = null;
+            if (place.Outdoor) Coverage.Current?.Finish();
             focus = ClampFocus(focus);
             PlaceInspect.Clear();
             ApplyLight();
-            ApplyCamera(true);
+            loaded = 0f;
+            ApplyCamera();
             nextTitle = 0f;
             UpdateTitle();
             UITooltip.Hide();
@@ -187,9 +194,8 @@ namespace GK2Map
         /// <summary>O local cabe inteiro na área do mapa na escala normal do jogo? Senão a vista abre afastada (metade).</summary>
         private bool FitsNear()
         {
-            Vector3[] c = new Vector3[4];
-            Viewport.GetWorldCorners(c);
-            float units = 2f * savedOrtho / Screen.height;
+            Vector3[] c = Corners();
+            float units = Units(savedOrtho);
             float width = (c[2].x - c[0].x) * units;
             float depth = (c[2].y - c[0].y) * units / Mathf.Max(0.1f, cam.transform.up.z);
             Bounds b = place.Boxes[0];
@@ -207,7 +213,9 @@ namespace GK2Map
             if (exited) return;
             if (cam == null || owner == null || owner.Scroll == null) { Exit(); return; }
             Vector2 mouse = MapZoom.Mouse;
-            bool over = RectTransformUtility.RectangleContainsScreenPoint(Viewport, mouse, null);
+            TooltipFeature tips = TooltipFeature.Current;
+            bool onBubble = tips != null && tips.OverBubble(mouse);
+            bool over = !onBubble && RectTransformUtility.RectangleContainsScreenPoint(Viewport, mouse, null);
 
             int steps = MapZoom.ReadScroll();
             if (steps != 0 && over)
@@ -228,14 +236,14 @@ namespace GK2Map
                     anchorWorld = focus + GroundOffset(anchorPx, ortho);
                 }
             }
-            if (Input.GetMouseButtonDown(1) || TestRightClick)
+            if (Input.GetMouseButtonDown(1) && !onBubble && (tips == null || !tips.TookRightClick) || TestRightClick)
             {
                 TestRightClick = false;
                 Exit();
                 return;
             }
 
-            float units = 2f * ortho / Screen.height;
+            float units = Units(ortho);
             if (Input.GetMouseButtonDown(0) && over)
             {
                 pressed = true;
@@ -277,10 +285,10 @@ namespace GK2Map
             }
             else anchoring = false;
             focus = ClampFocus(focus);
-            ApplyCamera(false);
+            ApplyCamera();
             UpdateTitle();
             Door through = PlaceInspect.Tick(this, mouse, over && !dragging, clicked);
-            outline.Draw(PlaceInspect.HoverRenderers, 2f * ortho / Screen.height);
+            outline.Draw(PlaceInspect.HoverRenderers, Units(ortho));
             if (through != null) Through(through);
         }
 
@@ -291,8 +299,7 @@ namespace GK2Map
             if (cursor == null) return;
             Vector2 d = cursor.DesiredMovementDelta;
             if (d.sqrMagnitude <= 0.0001f) return;
-            Vector3[] c = new Vector3[4];
-            Viewport.GetWorldCorners(c);
+            Vector3[] c = Corners();
             float margin = EdgeMarginRef(owner.Widget) * LazyUI.ScaleFactor;
             if (d.x < 0f && at.x < c[0].x + margin || d.x > 0f && at.x > c[2].x - margin) focus.x += d.x * units;
             if (d.y < 0f && at.y < c[0].y + margin || d.y > 0f && at.y > c[2].y - margin) focus.z += d.y * units / Mathf.Max(0.1f, cam.transform.up.z);
@@ -301,225 +308,83 @@ namespace GK2Map
         private static readonly AccessTools.FieldRef<MapPageWidget, float> EdgeMarginRef = AccessTools.FieldRefAccess<MapPageWidget, float>("cursorBorderMargin");
 
         private const float DoorScrollRadius = 70f;
+        private float unitScale = 1f;
+
+        /// <summary>Unidades do mundo por pixel de tela.</summary>
+        private float Units(float atOrtho) => 2f * atOrtho / Screen.height * unitScale;
+
+        private static readonly Vector3[] CornerBuffer = new Vector3[4];
+
+        /// <summary>Cantos do vão da janela em px de tela (0 = embaixo à esquerda, 2 = em cima à direita).</summary>
+        private Vector3[] Corners()
+        {
+            Viewport.GetWorldCorners(CornerBuffer);
+            return CornerBuffer;
+        }
 
         private Vector2 ViewCenter()
         {
-            Vector3[] c = new Vector3[4];
-            Viewport.GetWorldCorners(c);
+            Vector3[] c = Corners();
             return (c[0] + c[2]) * 0.5f;
         }
 
         /// <summary>Deslocamento no chão (XZ) de um ponto a <paramref name="px"/> pixels do centro da vista.</summary>
         private Vector3 GroundOffset(Vector2 px, float atOrtho)
         {
-            float units = 2f * atOrtho / Screen.height;
+            float units = Units(atOrtho);
             return new Vector3(px.x * units, 0f, px.y * units / Mathf.Max(0.1f, cam.transform.up.z));
+        }
+
+        /// <summary>O mesmo na escala normal do jogo, antes de a vista abrir.</summary>
+        public static Vector2 NearHalfExtents(RectTransform viewport)
+        {
+            viewport.GetWorldCorners(CornerBuffer);
+            Camera cam = CameraSystem.Instance.WorldCamera;
+            float units = cam.orthographicSize / Screen.height;
+            return new Vector2((CornerBuffer[2].x - CornerBuffer[0].x) * units, (CornerBuffer[2].y - CornerBuffer[0].y) * units / Mathf.Max(0.1f, cam.transform.up.z));
         }
 
         /// <summary>Metade do que a vista mostra do chão, em unidades do mundo (X e Z).</summary>
         public Vector2 ViewHalfExtents()
         {
-            Vector3[] c = new Vector3[4];
-            Viewport.GetWorldCorners(c);
+            Vector3[] c = Corners();
             Vector3 half = GroundOffset((c[2] - c[0]) * 0.5f, ortho);
             return new Vector2(half.x, half.z);
         }
 
+        /// <summary>Um ponto do mundo está na vista? <paramref name="margin"/> em unidades além da borda.</summary>
+        public bool Sees(Vector3 p, float margin)
+        {
+            Vector2 half = ViewHalfExtents(), d = OnScreen(p) - OnScreen(focus);
+            return Mathf.Abs(d.x) <= half.x + margin && Mathf.Abs(d.y) <= half.y + margin;
+        }
+
+        private static Vector2 OnScreen(Vector3 p) => new Vector2(p.x, p.z + p.y * Coverage.Lift);
+
         /// <summary>
-        /// Interior: o foco anda dentro das zonas visitadas. Mundo aberto: a vista inteira (não só o foco) fica dentro
-        /// de uma região conhecida do mapa, para não mostrar vizinhança ainda não explorada.
+        /// Ao ar livre o centro da vista anda por onde o jogador já viu (<see cref="Coverage"/>) e segue a altura do chão
+        /// dali. Interior: dentro das zonas visitadas e sobre chão (a sala é menor que a vista, e fora dela é só preto).
         /// </summary>
         private Vector3 ClampFocus(Vector3 p)
         {
-            return ClampToGround(ClampToBoxes(p));
-        }
-
-        private Vector3 lastGround;
-        private bool hasLastGround;
-
-        /// <summary>
-        /// Interior: o centro da vista fica sobre chão (<see cref="TerrainMap"/>); a sala é menor que a vista, e fora
-        /// dela é só preto. No mundo aberto o limite é o que a tela mostra (<see cref="ProbeVoid"/>).
-        /// </summary>
-        private Vector3 ClampToGround(Vector3 p)
-        {
-            if (place.Outdoor)
+            Coverage seen = place.Outdoor ? Coverage.Current : null;
+            if (seen != null && seen.Ready)
             {
-                if (voidPush.sqrMagnitude > 0f)
-                {
-                    p.x += voidPush.x;
-                    p.z += voidPush.y;
-                    voidPush = Vector2.zero;
-                }
-                return p;
+                Vector2 at = seen.Clamp(OnScreen(p));
+                float y = seen.Height(at);
+                return new Vector3(at.x, y, at.y - y * Coverage.Lift);
             }
-            TerrainMap terrain = MapModule.Instance != null ? MapModule.Instance.Terrain : null;
-            if (terrain == null || terrain.Empty) return p;
-            if (terrain.TryGround(p.x, p.z, out _)) { lastGround = p; hasLastGround = true; return p; }
+            p = ClampToBoxes(p);
+            if (place.Outdoor) return p;
+            if (terrain == null) terrain = new TerrainMap(LazySingleton<ChunkManager>.Instance, place.Boxes);
+            if (terrain.Empty) return p;
+            if (terrain.HasGround(p.x, p.z)) { lastGround = p; hasLastGround = true; return p; }
             return hasLastGround ? lastGround : p;
         }
 
-        private const float ProbeSeconds = 0.1f;
-        private const float ProbeStep = 0.8f;
-        private const int ProbeInset = 4;
-        private const int ProbePerEdge = 9;
-        private const int FlatRun = 64;
-        private const int FlatTolerance = 1;
-        private Vector2 voidPush;
-        private Texture2D probeRow, probeColumn;   // só no caminho síncrono (placa sem leitura assíncrona)
-        private RenderTexture probeScreen;
-        private Color32[] probeRowPx, probeColumnPx;
-        private int probeGen, probeArrived;
-        private bool probeInFlight;
-        private Vector2 probePush;
-
-        /// <summary>
-        /// Limite do mundo aberto pela própria imagem. Os dados do jogo não dizem onde há chão desenhado (os ladrilhos
-        /// de terreno existem em camadas, também onde nada aparece), mas fora do cenário a câmera mostra uma cor
-        /// lisa. A cada 0,1 s, no fim do frame, quatro linhas de 1 pixel nas bordas da vista são lidas da tela;
-        /// cada ponto que mostra o vazio empurra o foco para dentro (empurrões opostos se anulam).
-        /// A leitura é assíncrona (<see cref="ProbeAsync"/>): <c>ReadPixels</c> fazia a CPU esperar a GPU terminar o
-        /// frame, 10 vezes por segundo (~75 ms/s medidos numa GPU rápida; numa lenta, o frame inteiro da GPU a cada vez).
-        /// </summary>
-        private IEnumerator ProbeVoid()
-        {
-            var endOfFrame = new WaitForEndOfFrame();
-            float next = 0f;
-            bool async = SystemInfo.supportsAsyncGPUReadback;
-            while (!exited)
-            {
-                yield return endOfFrame;
-                if (exited || cam == null) yield break;
-                if (!place.Outdoor || Time.unscaledTime < next || probeInFlight) continue;
-                next = Time.unscaledTime + ProbeSeconds;
-                Vector3[] c = new Vector3[4];
-                Viewport.GetWorldCorners(c);
-                int x0 = Mathf.Clamp(Mathf.CeilToInt(c[0].x) + ProbeInset, 0, Screen.width - 1), x1 = Mathf.Clamp(Mathf.FloorToInt(c[2].x) - ProbeInset, 0, Screen.width - 1);
-                int y0 = Mathf.Clamp(Mathf.CeilToInt(c[0].y) + ProbeInset, 0, Screen.height - 1), y1 = Mathf.Clamp(Mathf.FloorToInt(c[2].y) - ProbeInset, 0, Screen.height - 1);
-                int w = x1 - x0 + 1, h = y1 - y0 + 1;
-                if (w < 16 || h < 16) continue;
-                if (async) { ProbeAsync(x0, x1, y0, y1, w, h); continue; }
-                if (probeRow == null || probeRow.width != w)
-                {
-                    if (probeRow != null) Destroy(probeRow);
-                    probeRow = new Texture2D(w, 1, TextureFormat.RGB24, false);
-                }
-                if (probeColumn == null || probeColumn.height != h)
-                {
-                    if (probeColumn != null) Destroy(probeColumn);
-                    probeColumn = new Texture2D(1, h, TextureFormat.RGB24, false);
-                }
-                Vector2 push = Vector2.zero;
-                push += ProbeLine(probeRow, new Rect(x0, y0, w, 1), true, new Vector2(0f, 1f));
-                push += ProbeLine(probeRow, new Rect(x0, y1, w, 1), true, new Vector2(0f, -1f));
-                push += ProbeLine(probeColumn, new Rect(x0, y0, 1, h), false, new Vector2(1f, 0f));
-                push += ProbeLine(probeColumn, new Rect(x1, y0, 1, h), false, new Vector2(-1f, 0f));
-                SetVoidPush(push);
-            }
-        }
-
-        private void SetVoidPush(Vector2 push) =>
-            voidPush = push.sqrMagnitude < 0.01f ? Vector2.zero : push.normalized * ProbeStep * (ortho / savedOrtho);
-
-        /// <summary>
-        /// Copia a tela para uma textura na GPU (<c>CaptureScreenshotIntoRenderTexture</c>, sem esperar) e pede as quatro
-        /// linhas com <c>AsyncGPUReadback</c>; elas chegam dois ou três frames depois e só então o empurrão vale. Em
-        /// Direct3D a cópia vem de cabeça para baixo (<c>graphicsUVStartsAtTop</c>): a linha da tela y é a linha
-        /// altura-1-y da textura, e a coluna vem na ordem inversa (conferido pixel a pixel contra o <c>ReadPixels</c>).
-        /// </summary>
-        private void ProbeAsync(int x0, int x1, int y0, int y1, int w, int h)
-        {
-            if (probeScreen == null || probeScreen.width != Screen.width || probeScreen.height != Screen.height)
-            {
-                ReleaseProbe();
-                probeScreen = new RenderTexture(Screen.width, Screen.height, 0, RenderTextureFormat.ARGB32) { name = "GK2Map_Probe" };
-            }
-            ScreenCapture.CaptureScreenshotIntoRenderTexture(probeScreen);
-            bool flip = SystemInfo.graphicsUVStartsAtTop;
-            int last = probeScreen.height - 1;
-            int gen = ++probeGen;
-            probeInFlight = true;
-            probeArrived = 0;
-            probePush = Vector2.zero;
-            Request(gen, x0, flip ? last - y0 : y0, w, 1, true, false, new Vector2(0f, 1f));
-            Request(gen, x0, flip ? last - y1 : y1, w, 1, true, false, new Vector2(0f, -1f));
-            int colY = flip ? last - y1 : y0;
-            Request(gen, x0, colY, 1, h, false, flip, new Vector2(1f, 0f));
-            Request(gen, x1, colY, 1, h, false, flip, new Vector2(-1f, 0f));
-        }
-
-        private void Request(int gen, int x, int y, int w, int h, bool horizontal, bool reverse, Vector2 inward)
-        {
-            AsyncGPUReadback.Request(probeScreen, 0, x, w, y, h, 0, 1, TextureFormat.RGBA32, r => OnProbe(r, gen, horizontal, reverse, inward));
-        }
-
-        private void OnProbe(AsyncGPUReadbackRequest r, int gen, bool horizontal, bool reverse, Vector2 inward)
-        {
-            if (exited || gen != probeGen) return;
-            if (!r.hasError)
-            {
-                NativeArray<Color32> data = r.GetData<Color32>();
-                Color32[] buf = horizontal ? probeRowPx : probeColumnPx;
-                if (buf == null || buf.Length != data.Length)
-                {
-                    buf = new Color32[data.Length];
-                    if (horizontal) probeRowPx = buf; else probeColumnPx = buf;
-                }
-                data.CopyTo(buf);
-                if (reverse) System.Array.Reverse(buf);
-                probePush += Push(buf, horizontal, inward);
-            }
-            if (++probeArrived < 4) return;
-            probeInFlight = false;
-            SetVoidPush(probePush);
-        }
-
-        private void ReleaseProbe()
-        {
-            if (probeScreen == null) return;
-            probeScreen.Release();
-            Destroy(probeScreen);
-            probeScreen = null;
-        }
-
-        /// <summary>
-        /// Vazio = trecho liso: todos os pixels a até <see cref="FlatRun"/> de distância têm praticamente a mesma cor.
-        /// A cor em si não serve (preto de dia, azulado à noite, conforme o pós-processamento); o cenário de verdade
-        /// tem textura, pontilhado de luz e névoa, e não fica liso por tantos pixels.
-        /// </summary>
-        private static bool Flat(Color32[] px, int at)
-        {
-            Color32 c = px[at];
-            int from = Mathf.Max(0, at - FlatRun), to = Mathf.Min(px.Length - 1, at + FlatRun);
-            if (to - from < FlatRun) return false;
-            for (int i = from; i <= to; i++)
-            {
-                Color32 p = px[i];
-                if (Mathf.Abs(p.r - c.r) > FlatTolerance || Mathf.Abs(p.g - c.g) > FlatTolerance || Mathf.Abs(p.b - c.b) > FlatTolerance) return false;
-            }
-            return true;
-        }
-
-        /// <summary>Lê uma linha da tela e soma um empurrão (para dentro e para longe do ponto) por amostra vazia.</summary>
-        private static Vector2 ProbeLine(Texture2D line, Rect rect, bool horizontal, Vector2 inward)
-        {
-            line.ReadPixels(rect, 0, 0, false);
-            return Push(line.GetPixels32(), horizontal, inward);
-        }
-
-        /// <summary>Empurrão de uma linha já lida (amostras de baixo para cima nas colunas, da esquerda para a direita nas linhas).</summary>
-        private static Vector2 Push(Color32[] px, bool horizontal, Vector2 inward)
-        {
-            Vector2 push = Vector2.zero;
-            for (int i = 0; i < ProbePerEdge; i++)
-            {
-                float t = i / (float)(ProbePerEdge - 1);
-                if (!Flat(px, Mathf.Min(px.Length - 1, Mathf.RoundToInt(t * (px.Length - 1))))) continue;
-                float along = (0.5f - t) * 2f;
-                push += inward + (horizontal ? new Vector2(along, 0f) : new Vector2(0f, along)) * 0.5f;
-            }
-            return push;
-        }
+        private TerrainMap terrain;
+        private Vector3 lastGround;
+        private bool hasLastGround;
 
         private Vector3 ClampToBoxes(Vector3 p)
         {
@@ -543,37 +408,133 @@ namespace GK2Map
 
         private void UpdateTitle()
         {
-            if (title == null || Time.unscaledTime < nextTitle) return;
-            nextTitle = Time.unscaledTime + 0.25f;
+            if (title == null) return;
             WorldZone zone = Atlas != null ? Atlas.TitleZoneAt(focus) : null;
+            if (zone == titleZone && Time.unscaledTime < nextTitle) return;
+            titleZone = zone;
+            nextTitle = Time.unscaledTime + TitleSeconds;
             string text = zone != null ? ZoneInfo.Label(zone, hudZone) : string.Empty;
             if (title.text != text) title.text = text ?? string.Empty;
         }
 
         /// <summary>Põe o ponto <see cref="focus"/> no centro da área do mapa (que não é o centro da tela).</summary>
-        private void ApplyCamera(bool force)
+        private void ApplyCamera()
         {
             Transform t = cam.transform;
-            float units = 2f * ortho / Screen.height;
-            Vector3[] corners = new Vector3[4];
-            Viewport.GetWorldCorners(corners);
-            Vector2 center = (corners[0] + corners[2]) * 0.5f;
-            Vector2 off = center - new Vector2(Screen.width, Screen.height) * 0.5f;
-            Vector3 pos = focus - t.forward * CameraBack - t.right * (off.x * units) - t.up * (off.y * units);
+            Vector2 off = (ViewCenter() - new Vector2(Screen.width, Screen.height) * 0.5f) * Units(ortho);
+            Vector3 pos = focus - t.forward * CameraBack - t.right * off.x - t.up * off.y;
+            bool moved = pos != t.position || !Mathf.Approximately(cam.orthographicSize, ortho);
             t.position = pos;
             cam.orthographicSize = ortho;
-            if (force) RefreshChunks(true);
-            NotifyCameraMoved();
+            Load(off, moved);
+            if (moved || Time.unscaledTime >= nextNotice)
+            {
+                nextNotice = Time.unscaledTime + StillSeconds;
+                NotifyCameraMoved();
+            }
+            PlaceMask();
+        }
+
+        /// <summary>Com a vista parada, de quanto em quanto tempo o mundo é conferido (personagem que entra ou sai).</summary>
+        private const float StillSeconds = 0.2f;
+        private const double LoadMs = 12.0;
+        private float nextNotice, nextCull;
+        private float loaded;           // campo de visão (como ortho) já carregado em volta do foco
+        private float loadStep = 0.2f;  // quanto dele cada passo acrescenta; se ajusta ao tempo medido
+
+        /// <summary>
+        /// Liga o que a vista mostra. Num lugar novo começa pelo centro e cresce até as bordas, tantos passos quantos
+        /// couberem em <see cref="LoadMs"/> por quadro; enquanto isso as cortinas cobrem o que falta. Um computador lento
+        /// leva mais quadros, sem travar nenhum. Depois só refaz quando a vista anda.
+        /// </summary>
+        private void Load(Vector2 off, bool moved)
+        {
+            if (loaded >= ortho)
+            {
+                loaded = ortho;
+                if (moved || Time.unscaledTime >= nextCull) Cull(off, ortho);
+            }
+            else
+            {
+                double spent = 0, ms;
+                do
+                {
+                    loaded = Mathf.Min(ortho, loaded + loadStep * ortho);
+                    ms = Cull(off, loaded);
+                    spent += ms;
+                    loadStep = Mathf.Clamp(loadStep * (float)(LoadMs * 0.5 / System.Math.Max(0.3, ms)), 0.15f, 0.5f);   // cada passagem tem um custo fixo: passos miúdos só demoram
+                }
+                while (loaded < ortho && spent + ms < LoadMs);
+            }
+            float hide = (1f - loaded / ortho) * 0.5f;
+            if (curtains.Count < 4) return;
+            SetAnchors(curtains[0], 0f, 0f, hide, 1f);
+            SetAnchors(curtains[1], 1f - hide, 0f, 1f, 1f);
+            SetAnchors(curtains[2], hide, 0f, 1f - hide, hide);
+            SetAnchors(curtains[3], hide, 1f - hide, 1f - hide, 1f);
+        }
+
+        private static void SetAnchors(RectTransform rt, float x0, float y0, float x1, float y1)
+        {
+            if (rt.gameObject.activeSelf != (x1 > x0 && y1 > y0)) rt.gameObject.SetActive(x1 > x0 && y1 > y0);
+            rt.anchorMin = new Vector2(x0, y0);
+            rt.anchorMax = new Vector2(x1, y1);
+        }
+
+        private static readonly MethodInfo ProcessChunks = AccessTools.Method(typeof(ChunkManager), "TryProcessChunkVisibility");
+        private static readonly FieldInfo ChunkLastPos = AccessTools.Field(typeof(ChunkManager), "lastVisibilityCameraPosition");
+        private static readonly FieldInfo ChunkHasLastPos = AccessTools.Field(typeof(ChunkManager), "hasLastVisibilityCameraPosition");
+        private static readonly object[] AsCameraUpdate = { true };
+
+        /// <summary>
+        /// Refaz a visibilidade dos pedaços do mundo só para o vão da janela (a tela em volta está coberta), no campo de
+        /// visão dado. O <c>ChunkManager</c> tira os planos de corte da câmera, então ela recebe por um instante a projeção
+        /// desse recorte, como o próprio jogo faz ao trocar de resolução. Ele só carrega as partes dos objetos aos poucos
+        /// quando entende que a câmera está andando devagar: a posição anterior diz isso.
+        /// </summary>
+        /// <returns>Milissegundos gastos.</returns>
+        private double Cull(Vector2 off, float atOrtho)
+        {
+            nextCull = Time.unscaledTime + StillSeconds;
+            ChunkManager chunks = LazySingleton<ChunkManager>.Instance;
+            if (chunks == null) return 0;
+            long t0 = Stopwatch.GetTimestamp();
+            Vector3[] c = Corners();
+            Vector2 half = (Vector2)(c[2] - c[0]) * (0.5f * Units(atOrtho));
+            cam.projectionMatrix = Matrix4x4.Ortho(off.x - half.x, off.x + half.x, off.y - half.y, off.y + half.y, cam.nearClipPlane, cam.farClipPlane);
+            try
+            {
+                ChunkLastPos.SetValue(chunks, cam.transform.position - cam.transform.right * 0.01f);
+                ChunkHasLastPos.SetValue(chunks, true);
+                ProcessChunks.Invoke(chunks, AsCameraUpdate);
+            }
+            finally { cam.ResetProjectionMatrix(); }
+            return (Stopwatch.GetTimestamp() - t0) * 1000.0 / Stopwatch.Frequency;
+        }
+
+        private readonly List<RectTransform> curtains = new List<RectTransform>();
+        private RawImage mask;
+
+        /// <summary>O preto da <see cref="Coverage"/> por cima do que o jogador nunca viu, alinhado ao mundo.</summary>
+        private void PlaceMask()
+        {
+            if (mask == null) return;
+            Coverage seen = place.Outdoor ? Coverage.Current : null;
+            Texture2D tex = seen != null && seen.Ready ? seen.Mask : null;
+            if (mask.enabled != (tex != null)) mask.enabled = tex != null;
+            if (tex == null) return;
+            if (mask.texture != tex) mask.texture = tex;
+            mask.uvRect = seen.MaskRect(OnScreen(focus), ViewHalfExtents());
         }
 
         /// <summary>
         /// Com o Cinemachine desligado ninguém avisa o jogo que a câmera andou, e é nesse aviso
-        /// (<c>CinemachineCore.CameraUpdatedEvent</c>) que as bolhas dos objetos se reposicionam e o
-        /// <c>ChunkManager</c> refaz a visibilidade. A vista dispara o mesmo aviso a cada frame.
+        /// (<c>CinemachineCore.CameraUpdatedEvent</c>) que as bolhas dos objetos se reposicionam. A vista dispara o mesmo
+        /// aviso; o <c>ChunkManager</c>, que também o ouve, fica de fora porque <see cref="Cull"/> já fez a parte dele.
         /// </summary>
         private void NotifyCameraMoved()
         {
-            if (brain == null) return;
+            if (brain == null || brainEventMissing) return;
             if (cameraEvent == null)
             {
                 Assembly cine = brain.GetType().Assembly;
@@ -586,10 +547,14 @@ namespace GK2Map
                 {
                     MapModule.Log.LogWarning("CameraUpdatedEvent não encontrado: bolhas não vão acompanhar a vista");
                     brainEventMissing = true;
+                    return;
                 }
             }
-            if (brainEventMissing) { RefreshChunks(false); return; }
-            cameraEventInvoke.Invoke(cameraEvent, cameraEventArgs);
+            ChunkManager chunks = LazySingleton<ChunkManager>.Instance;
+            bool was = chunks != null && chunks.IsActive;
+            if (was) chunks.IsActive = false;
+            try { cameraEventInvoke.Invoke(cameraEvent, cameraEventArgs); }
+            finally { if (was) chunks.IsActive = true; }
         }
 
         private object cameraEvent;
@@ -633,28 +598,6 @@ namespace GK2Map
             env.SyncIndoorAudioSnapshot();
         }
 
-        private static readonly MethodInfo ProcessChunks = AccessTools.Method(typeof(ChunkManager), "TryProcessChunkVisibility");
-        private static readonly FieldInfo ChunkLastPos = AccessTools.Field(typeof(ChunkManager), "lastVisibilityCameraPosition");
-        private static readonly FieldInfo ChunkHasLastPos = AccessTools.Field(typeof(ChunkManager), "hasLastVisibilityCameraPosition");
-
-        /// <summary>
-        /// Refaz a visibilidade dos pedaços do mundo para a câmera atual. O jogo só carrega as partes dos objetos aos
-        /// poucos (sem travar o frame) quando entende que a câmera está andando devagar; a vista diz isso a ele
-        /// (<paramref name="spread"/>) para a primeira abertura de um local não virar uma travada.
-        /// </summary>
-        private void RefreshChunks(bool spread)
-        {
-            ChunkManager chunks = LazySingleton<ChunkManager>.Instance;
-            if (chunks == null) return;
-            if (spread && cam != null && ProcessChunks != null && ChunkLastPos != null && ChunkHasLastPos != null)
-            {
-                ChunkLastPos.SetValue(chunks, cam.transform.position - cam.transform.right * 0.01f);
-                ChunkHasLastPos.SetValue(chunks, true);
-                ProcessChunks.Invoke(chunks, new object[] { true });
-            }
-            else chunks.ForceProcessVisibility();
-        }
-
         private void BuildUi()
         {
             content = owner.Scroll.content.gameObject;
@@ -690,8 +633,7 @@ namespace GK2Map
         /// </summary>
         private Image FindBack(Transform root)
         {
-            Vector3[] c = new Vector3[4];
-            Viewport.GetWorldCorners(c);
+            Vector3[] c = Corners();
             Vector2 center = (c[0] + c[2]) * 0.5f;
             foreach (Image img in root.GetComponentsInChildren<Image>(false))
             {
@@ -727,12 +669,37 @@ namespace GK2Map
             canvas.sortingOrder = BlackSortingOrder;
             created.Add(go);
             Strips(rt, Color.black, null, false);
+
+            var hole = new GameObject("GK2Map_Hole", typeof(RectTransform));
+            var ht = (RectTransform)hole.transform;
+            ht.SetParent(rt, false);
+            Vector3[] c = Corners();
+            Vector2 lo = rt.InverseTransformPoint(c[0]), hi = rt.InverseTransformPoint(c[2]);
+            ht.anchorMin = ht.anchorMax = rt.pivot;
+            ht.pivot = Vector2.zero;
+            ht.anchoredPosition = lo;
+            ht.sizeDelta = hi - lo;
+            mask = Cover<RawImage>(ht, "Mask");
+            for (int i = 0; i < 4; i++) curtains.Add(Cover<Image>(ht, "Curtain").rectTransform);
+        }
+
+        /// <summary>Um preto do tamanho do vão da janela.</summary>
+        private static T Cover<T>(RectTransform parent, string name) where T : MaskableGraphic
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer));
+            T g = go.AddComponent<T>();
+            g.color = Color.black;
+            g.raycastTarget = false;
+            g.rectTransform.SetParent(parent, false);
+            g.rectTransform.anchorMin = Vector2.zero;
+            g.rectTransform.anchorMax = Vector2.one;
+            g.rectTransform.offsetMin = g.rectTransform.offsetMax = Vector2.zero;
+            return g;
         }
 
         private void Strips(RectTransform host, Color color, Sprite sprite, bool raycast)
         {
-            Vector3[] c = new Vector3[4];
-            Viewport.GetWorldCorners(c);
+            Vector3[] c = Corners();
             Vector2 lo = host.InverseTransformPoint(c[0]);
             Vector2 hi = host.InverseTransformPoint(c[2]);
             Rect r = host.rect;
@@ -767,7 +734,7 @@ namespace GK2Map
         /// </summary>
         private void BuildTitle()
         {
-            hudZone = FindFirstObjectByType<WorldZoneWidget>(FindObjectsInactive.Include);
+            if (hudZone == null) hudZone = FindFirstObjectByType<WorldZoneWidget>(FindObjectsInactive.Include);
             TextMeshProUGUI model = hudZone != null ? HudLabelRef(hudZone) : null;
             if (model == null) return;
             GameObject go = Instantiate(model.gameObject, Viewport, false);
@@ -796,12 +763,6 @@ namespace GK2Map
             exited = true;
             if (Current == this) Current = null;
             outline.Detach();
-            if (probeRow != null) Destroy(probeRow);
-            if (probeColumn != null) Destroy(probeColumn);
-            probeRow = probeColumn = null;
-            ReleaseProbe();
-            probeGen++;   // leitura que ainda chegar é descartada
-            probeInFlight = false;
             stack.Clear();
             PlaceInspect.Clear();
             foreach (GameObject go in created) if (go != null) Destroy(go);
@@ -819,7 +780,7 @@ namespace GK2Map
                 cam.transform.position = savedPos;
                 cam.orthographicSize = savedOrtho;
                 if (brain != null) brain.enabled = brainWasEnabled;
-                RefreshChunks(false);
+                LazySingleton<ChunkManager>.Instance?.ForceProcessVisibility();
             }
             MapPad.RefreshTips(MapZoom.Shown);
             Destroy(this);

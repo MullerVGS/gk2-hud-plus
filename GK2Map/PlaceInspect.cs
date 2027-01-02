@@ -1,9 +1,8 @@
-using System;
 using System.Collections.Generic;
-using System.Reflection;
 using GK2Hud;
+using GK2Hud.Tooltips;
+using GK2Hud.World;
 using GK2Shared;
-using HarmonyLib;
 using LazyBearTechnology;
 using TMPro;
 using UnityEngine;
@@ -11,58 +10,63 @@ using UnityEngine;
 namespace GK2Map
 {
     /// <summary>
-    /// Inspeção na vista do local, só leitura: parar o mouse num objeto mostra o nome no tooltip nativo; clicar fixa o
-    /// tooltip com os detalhes (qualidade, o que está sendo feito, o que há dentro) até clicar em outro lugar.
-    /// Nada aqui chama o jogo para interagir: lê <c>WgoData</c> e desenha no <c>UITooltip</c>.
+    /// Inspeção na vista do local, só leitura. O tooltip é o mesmo do mundo (<see cref="WorldTip"/>,
+    /// <see cref="WorldContent"/>): parar o mouse num objeto mostra o básico e fixar (botão do meio ou clique) abre a bolha
+    /// com o detalhe; no controle, e sem a funcionalidade de tooltips, o detalhe abre no lugar. Aqui fica só o que é do
+    /// mapa: quais objetos contam, qual está sob o cursor e as portas.
     /// </summary>
     internal static class PlaceInspect
     {
         private const float RebuildSeconds = 0.5f;
         private const float PickSeconds = 0.1f;
-        private const int MaxItems = 8;
+        private const float RefreshSeconds = 0.25f;
 
-        private class Target
+        private sealed class Target
         {
-            public Wgo View;
+            public WorldTarget World;
             public WgoData Data;
-            public string Name;
-            public Renderer[] Renderers;
             /// <summary>Personagem (NPC, zumbi): os limites do esqueleto são bem maiores que o desenho.</summary>
             public bool Character;
+            /// <summary>Objeto de uso, personagem ou porta ganha contorno; natureza que está voltando só tem o tooltip.</summary>
+            public bool Outlined;
             /// <summary>Porta ou escada: clicar atravessa em vez de fixar o tooltip.</summary>
             public Door Door;
-            /// <summary>O clique tem detalhe para abrir (calculado ao mostrar o nome).</summary>
-            public bool HasDetails;
-            public Vector3 Anchor;
+            public string Name;
+            public bool Unnamed;
             public Rect Rect;
         }
 
-        private static readonly FieldInfo TooltipInstance = AccessTools.Field(typeof(UITooltip), "instance");
-        private static readonly Dictionary<string, FieldInfo> StyleFields = new Dictionary<string, FieldInfo>();
-        private static readonly List<Target> Candidates = new List<Target>();
-        private static readonly Vector3[] Corners = new Vector3[8];
-        private static float nextRebuild;
-        private static float nextPick;
+        private static readonly WorldContent Content = new WorldContent();
+        private static WorldTip tip;
+        private static List<Target> Candidates = new List<Target>();
+        private static List<Target> spare = new List<Target>();
+        private static Dictionary<object, Target> byKey = new Dictionary<object, Target>();
+        private static Dictionary<object, Target> byKeyNext = new Dictionary<object, Target>();
+        private static readonly List<WorldZone> TmpZones = new List<WorldZone>();
+        private static readonly List<KeyValuePair<WgoData, Wgo>> Busy = new List<KeyValuePair<WgoData, Wgo>>();
+        private static readonly List<KeyValuePair<DropData, DropView>> Drops = new List<KeyValuePair<DropData, DropView>>();
+        private static float nextRebuild, nextPick, nextRefresh;
         private static Target hover;
-        private static Target pinned;
-        private static RectTransform proxy;
+        private static bool detail;   // o detalhe aberto no lugar
 
-        public static string Describe => (pinned != null ? "fixado " + pinned.Data.id : hover != null ? "hover " + hover.Data.id : "nada") + " candidatos " + Candidates.Count;
+        public static string Describe => (hover == null ? "nada" : (detail ? "detalhe " : "hover ") + Id(hover)) + " candidatos " + Candidates.Count + (tip != null ? " showing=" + tip.Showing + tip.Describe() : "");
+
+        private static string Id(Target t) => t.Data != null ? t.Data.id : "drop:" + t.World.Drop.Id;
 
         internal enum Action { None, Enter, Leave, Details }
 
         private static Action doorAction;
 
         /// <summary>O que o botão de seleção faz no que está sob o cursor.</summary>
-        public static Action AtCursor => hover == null ? Action.None : hover.Door != null ? doorAction : hover.HasDetails ? Action.Details : Action.None;
+        public static Action AtCursor => hover == null ? Action.None : hover.Door != null ? doorAction : WorldContent.HasDetail(hover.World) ? Action.Details : Action.None;
 
-        /// <summary>Renderers do objeto sob o cursor (ou fixado), para o contorno.</summary>
+        /// <summary>Renderers do objeto sob o cursor, para o contorno.</summary>
         public static Renderer[] HoverRenderers
         {
             get
             {
-                Target t = hover ?? pinned;
-                return t != null && t.View != null && t.Renderers != null && t.Renderers.Length > 0 ? t.Renderers : null;
+                Renderer[] r = hover != null && hover.Outlined && hover.World.Alive ? hover.World.Renderers : null;
+                return r != null && r.Length > 0 ? r : null;
             }
         }
 
@@ -93,135 +97,144 @@ namespace GK2Map
             {
                 nextPick = now + PickSeconds;
                 Target at = over ? Pick(mouse) : null;
+                // O nome só é procurado sob o cursor (alguns milissegundos por tipo de objeto); sem nome, não conta.
+                while (at != null && at.Data != null && at.Name == null && (at.Name = Names.Wgo(at.Data.id)) == null)
+                {
+                    at.Unnamed = true;
+                    at = Pick(mouse);
+                }
                 if (clicked && at != null && at.Door != null) return at.Door;
-                if (clicked && Pad.Active && at != null && at == pinned)
+                if (at != hover)
                 {
-                    pinned = null;   // no controle o mesmo botão abre e fecha o detalhe
-                    Show(view, at, false);
-                }
-                else if (clicked)
-                {
-                    pinned = at;
+                    tip?.Release();
                     hover = at;
-                    if (at == null) UITooltip.Hide();
-                    else Show(view, at, true);
+                    detail = false;
+                    if (at != null) Show(view, true);
                 }
-                else if (at != hover)
+                if (clicked && at != null && WorldContent.HasDetail(at.World))
                 {
-                    hover = at;
-                    if (Pad.Active) pinned = null;   // e sair do objeto volta ao básico, como nos tooltips de item
-                    if (pinned == null)
+                    if (!Pad.Active && TooltipFeature.Current != null) tip.Pin();
+                    else
                     {
-                        if (at == null) UITooltip.Hide();
-                        else Show(view, at, false);
+                        detail = !detail;   // o mesmo botão abre e fecha
+                        Show(view, true);
                     }
                 }
             }
-            Target shown = pinned ?? hover;
-            if (shown != null)
+            if (hover == null) return null;
+            if (hover.Door == null && !hover.World.Alive)
             {
-                if (shown.Door == null && (shown.View == null || !shown.View.gameObject.activeInHierarchy))
-                {
-                    pinned = hover = null;
-                    UITooltip.Hide();
-                }
-                else if (TryRect(shown)) PlaceProxy(view, shown.Rect);
+                tip.Release();
+                hover = null;
+                return null;
             }
+            if (TryRect(hover)) tip.Place(hover.Rect);
+            if (now >= nextRefresh && tip.Showing && !tip.Taken) Show(view, false);
             return null;
         }
 
         public static void Clear()
         {
-            if (pinned != null || hover != null) UITooltip.Hide();
-            pinned = hover = null;
+            tip?.Dispose();
+            tip = null;
+            TooltipFeature.Current?.Stack.CloseFloating();
+            hover = null;
+            detail = false;
             Candidates.Clear();
-            Seen.Clear();
-            nextRebuild = nextPick = 0f;
-            if (proxy != null) UnityEngine.Object.Destroy(proxy.gameObject);
-            proxy = null;
+            byKey.Clear();
+            nextRebuild = nextPick = nextRefresh = 0f;
         }
 
-        private static readonly List<WorldZone> TmpZones = new List<WorldZone>();
+        // ---------------- candidatos ----------------
 
         /// <summary>
-        /// O que dá para inspecionar agora: portas e escadas dentro da vista e os objetos com nome das zonas visitadas
-        /// que a vista toca.
+        /// O que dá para inspecionar agora, dentro da vista: portas e escadas, lugares de construção, objetos de uso e
+        /// personagens das zonas visitadas, e tudo o que tem tooltip no mundo por estar em andamento.
         /// </summary>
         private static void Rebuild(PlaceView view)
         {
-            Target keepPinned = pinned, keepHover = hover;
-            Candidates.Clear();
-            Seen.Clear();
             Atlas atlas = view.Atlas;
             if (atlas == null) return;
-            Vector3 focus = view.Focus;
-            Vector2 half = view.ViewHalfExtents() + new Vector2(2f, 2f);
             bool outdoor = view.Place.Outdoor;
+            spare.Clear();
+            byKeyNext.Clear();
 
             foreach (Door door in atlas.Doors)
             {
-                Vector3 p = door.Data.Position;
-                if (Mathf.Abs(p.x - focus.x) > half.x || Mathf.Abs(p.z - focus.z) > half.y) continue;
-                if ((atlas.AreaOf(p) == null) != outdoor) continue;
+                if (!Here(view, atlas, door.Data.Position, outdoor)) continue;
                 Wgo w = GameScene.GetWgoViewGlobal(door.Data.UniqueId);
                 if (w != null && !w.gameObject.activeInHierarchy) w = null;
-                if (w != null) Seen.Add(w);
-                Target t = Reuse(keepPinned, keepHover, door, w) ?? new Target { Door = door, Data = door.Data, Name = DoorName(atlas, door) };
-                if (t.Name == null) continue;
-                t.View = w;
-                t.Anchor = p;
-                t.Renderers = w != null ? BodyRenderers(w.gameObject) : new Renderer[0];
-                Candidates.Add(t);
-            }
-
-            foreach (WgoData site in atlas.Sites)
-            {
-                Vector3 p = site.Position;
-                if (Mathf.Abs(p.x - focus.x) > half.x || Mathf.Abs(p.z - focus.z) > half.y || site.IsHidden) continue;
-                if ((atlas.AreaOf(p) == null) != outdoor) continue;
-                Wgo w = GameScene.GetWgoViewGlobal(site.UniqueId);
-                if (w == null || !w.gameObject.activeInHierarchy || !Seen.Add(w)) continue;
-                Target t = Reuse(keepPinned, keepHover, null, w);
-                if (t == null)
+                if (!byKey.TryGetValue(door, out Target t))
                 {
-                    string name = Names.Wgo(site.id);
+                    string name = DoorName(atlas, door);
                     if (name == null) continue;
-                    t = new Target { View = w, Data = site, Name = name };
+                    t = new Target { World = new WorldTarget { Data = door.Data }, Data = door.Data, Door = door, Name = name, Outlined = true };
                 }
-                t.Renderers = BodyRenderers(w.gameObject);
-                if (t.Renderers.Length > 0) Candidates.Add(t);
+                t.World.View = w;
+                t.World.Renderers = w != null ? WorldTargets.RenderersCached(w.gameObject) : null;
+                if (w != null) byKeyNext[w] = t;   // o mesmo objeto não entra de novo pela zona
+                Keep(door, t);
+            }
+            foreach (WgoData site in atlas.Sites)
+                if (!site.IsHidden && Here(view, atlas, site.Position, outdoor)) AddWgo(GameScene.GetWgoViewGlobal(site.UniqueId), true);
+
+            atlas.VisitedZonesIn(view, TmpZones);
+            foreach (WorldZone zone in TmpZones)
+                foreach (Wgo w in zone.Wgos)
+                    if (w != null && view.Sees(w.transform.position, 2f)) AddWgo(w, false);
+
+            Busy.Clear();
+            WorldProcesses.WgosWithProcess(Busy);
+            foreach (KeyValuePair<WgoData, Wgo> kv in Busy)
+                if (Here(view, atlas, kv.Value.transform.position, outdoor)) AddWgo(kv.Value, false);
+            Drops.Clear();
+            WorldProcesses.DropsWithProcess(Drops);
+            foreach (KeyValuePair<DropData, DropView> kv in Drops)
+            {
+                if (!Here(view, atlas, kv.Value.transform.position, outdoor)) continue;
+                if (!byKey.TryGetValue(kv.Key, out Target t) || t.World.DropView != kv.Value)
+                    t = new Target { World = new WorldTarget { Drop = kv.Key, DropView = kv.Value }, Outlined = true };
+                t.World.Renderers = WorldTargets.RenderersCached(kv.Value.gameObject);
+                Keep(kv.Key, t);
             }
 
-            atlas.VisitedZonesIn(focus, half.x, half.y, TmpZones);
-            foreach (WorldZone zone in TmpZones)
-            {
-                foreach (Wgo w in zone.Wgos)
-                {
-                    if (w == null || !w.gameObject.activeInHierarchy || w.Data == null || w.Data.IsHidden || !Seen.Add(w)) continue;
-                    Target t = Reuse(keepPinned, keepHover, null, w);
-                    if (t == null)
-                    {
-                        string name = Names.Wgo(w.Data.id);
-                        if (name == null) continue;
-                        t = new Target { View = w, Data = w.Data, Name = name };
-                    }
-                    t.Renderers = BodyRenderers(w.gameObject);
-                    t.Character = false;
-                    foreach (Renderer r in t.Renderers) if (r.name == "bdy") { t.Character = true; break; }
-                    // Só o que importa: personagens e objetos de uso (bancada, baú, canteiro, estação...). Natureza
-                    // colhível (árvore, arbusto, toco: tipo Work) e enfeite (tipo None) não ganham destaque nem tooltip.
-                    WGODef.InteractionType kind = w.Data.Definition.interactionType;
-                    if (!t.Character && (kind == WGODef.InteractionType.None || kind == WGODef.InteractionType.Work)) continue;
-                    if (t.Renderers.Length > 0) Candidates.Add(t);
-                }
-            }
+            (Candidates, spare) = (spare, Candidates);
+            (byKey, byKeyNext) = (byKeyNext, byKey);
         }
 
-        private static Target Reuse(Target a, Target b, Door door, Wgo view)
+        private static void Keep(object key, Target t)
         {
-            if (a != null && a.Door == door && (door != null || a.View == view)) return a;
-            if (b != null && b.Door == door && (door != null || b.View == view)) return b;
-            return null;
+            byKeyNext[key] = t;
+            spare.Add(t);
+        }
+
+        /// <summary>Dentro da vista, do mesmo lado (rua ou interior) e num trecho que a vista mostra.</summary>
+        private static bool Here(PlaceView view, Atlas atlas, Vector3 p, bool outdoor)
+        {
+            if (!view.Sees(p, 2f) || (atlas.AreaOf(p) == null) != outdoor) return false;
+            return !outdoor || Coverage.Current == null || Coverage.Current.Shows(p);
+        }
+
+        /// <summary>
+        /// Só o que importa: personagens e objetos de uso (bancada, baú, canteiro, estação...). Natureza colhível (árvore,
+        /// arbusto, toco: tipo Work) e enfeite (tipo None) entram só enquanto têm algo em andamento, e sem contorno.
+        /// </summary>
+        private static void AddWgo(Wgo w, bool always)
+        {
+            if (w == null || !w.gameObject.activeInHierarchy || !w.HasData || w.Data.IsHidden || byKeyNext.ContainsKey(w)) return;
+            WgoData data = w.Data;
+            if (!byKey.TryGetValue(w, out Target t) || t.Data != data || t.Door != null)
+            {
+                t = new Target { World = new WorldTarget { View = w, Data = data, Idle = true }, Data = data };
+            }
+            WGODef.InteractionType kind = data.Definition.interactionType;
+            bool used = always || kind != WGODef.InteractionType.None && kind != WGODef.InteractionType.Work;
+            if (t.World.Renderers == null || used || t.Character) t.World.Renderers = WorldTargets.RenderersCached(w.gameObject);
+            if (!t.Outlined && !t.Character)
+                foreach (Renderer r in t.World.Renderers) if (r != null && r.name == "bdy") { t.Character = true; break; }
+            t.Outlined = used || t.Character;
+            if (!t.Outlined && !WorldProcesses.HasCraftProcess(data.CraftComponent)) { byKeyNext[w] = t; return; }
+            if (t.World.Renderers.Length > 0) Keep(w, t);
         }
 
         /// <summary>Para onde a porta leva: o nome da zona de destino, ou "Lado de fora"; null se o destino é desconhecido.</summary>
@@ -235,231 +248,68 @@ namespace GK2Map
             return string.IsNullOrEmpty(title) || title == "wz_" + zone.Id ? L10n.Outside : title;
         }
 
-        private static readonly List<Renderer> TmpRenderers = new List<Renderer>();
-        private static readonly HashSet<Wgo> Seen = new HashSet<Wgo>();
+        // ---------------- escolha ----------------
 
-        /// <summary>Renderers que formam o objeto; sombras, máscaras, luzes falsas e partículas inflam o retângulo.</summary>
-        private static Renderer[] BodyRenderers(GameObject go)
-        {
-            TmpRenderers.Clear();
-            go.GetComponentsInChildren(TmpRenderers);
-            TmpRenderers.RemoveAll(r =>
-            {
-                string type = r.GetType().Name;
-                if (type == "ParticleSystemRenderer" || type == "TrailRenderer" || type == "LineRenderer") return true;
-                string n = r.name;
-                // "-hed", "-bdy"...: cópias de lado do sprite do personagem, só para luz e sombra.
-                if (n == "sh" || n.StartsWith("-", StringComparison.Ordinal) || n.EndsWith("_sh", StringComparison.Ordinal)) return true;
-                if (n.Contains("blackout") || n.Contains("LightFaker") || n.IndexOf("shadow", StringComparison.OrdinalIgnoreCase) >= 0) return true;
-                Material m = r.sharedMaterial;
-                return m != null && m.HasProperty("_SpriteInvisible") && m.GetFloat("_SpriteInvisible") > 0.5f;
-            });
-            return TmpRenderers.ToArray();
-        }
-
-        /// <summary>Entre os objetos sob o cursor vence o de menor retângulo (o mais específico).</summary>
+        /// <summary>Entre os objetos sob o cursor (o desenho ou a bolha nativa sobre ele) vence o de menor retângulo.</summary>
         private static Target Pick(Vector2 mouse)
         {
             Target best = null;
             float bestArea = float.MaxValue;
             foreach (Target t in Candidates)
             {
-                if (!TryRect(t) || !t.Rect.Contains(mouse)) continue;
+                if (t.Unnamed || !TryRect(t)) continue;
                 float area = t.Rect.width * t.Rect.height;
-                if (area < bestArea) { best = t; bestArea = area; }
+                if (t.Door == null && !t.Character && WorldTargets.NearBubble(t.World.BodyRect, mouse))
+                {
+                    t.World.AddBubble();
+                    t.Rect = t.World.Rect;
+                }
+                if (area < bestArea && t.Rect.Contains(mouse)) { best = t; bestArea = area; }
             }
             return best;
         }
 
         private static bool TryRect(Target t)
         {
-            if (t.Character && t.View != null)
+            bool drawn = t.Door == null ? t.World.Alive : t.World.View != null && t.World.Renderers != null && t.World.Renderers.Length > 0;
+            if (t.Door == null && !drawn) return false;
+            if (t.Character) t.Rect = Box(t.World.Pivot, 0.4f, 1.3f);   // do tamanho do desenho, a partir dos pés
+            else if (!drawn) t.Rect = Box(t.Data.Position, 0.6f, 1.4f);   // porta sem desenho próprio (só o gatilho no vão)
+            else if (t == hover && t.Door == null)
             {
-                // Caixa do tamanho do desenho de um personagem, a partir dos pés (posição do objeto).
-                Transform cam = CameraSystem.Instance.WorldCamera.transform;
-                Vector3 feet = t.View.transform.position;
-                Vector3 a = CameraSystem.WorldToScreenPoint(feet - cam.right * 0.4f);
-                Vector3 b = CameraSystem.WorldToScreenPoint(feet + cam.right * 0.4f + cam.up * 1.3f);
-                t.Rect = Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
-                return true;
+                t.World.UpdateRect();
+                t.Rect = t.World.Rect;
             }
-            if (t.Door != null && (t.View == null || t.Renderers.Length == 0))
+            else
             {
-                // Porta sem desenho próprio (só o gatilho no vão): caixa do tamanho de uma passagem.
-                Transform cam = CameraSystem.Instance.WorldCamera.transform;
-                Vector3 a = CameraSystem.WorldToScreenPoint(t.Anchor - cam.right * 0.6f);
-                Vector3 b = CameraSystem.WorldToScreenPoint(t.Anchor + cam.right * 0.6f + cam.up * 1.4f);
-                t.Rect = Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
-                return true;
+                t.World.UpdateBody();
+                t.Rect = t.World.BodyRect;
             }
-            bool any = false;
-            float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
-            foreach (Renderer r in t.Renderers)
-            {
-                if (r == null || !r.enabled || !r.gameObject.activeInHierarchy) continue;
-                Bounds b = r.bounds;
-                Vector3 c = b.center, e = b.extents;
-                int i = 0;
-                for (int sx = -1; sx <= 1; sx += 2)
-                    for (int sy = -1; sy <= 1; sy += 2)
-                        for (int sz = -1; sz <= 1; sz += 2)
-                            Corners[i++] = new Vector3(c.x + e.x * sx, c.y + e.y * sy, c.z + e.z * sz);
-                for (i = 0; i < 8; i++)
-                {
-                    Vector3 s = CameraSystem.WorldToScreenPoint(Corners[i]);
-                    if (s.x < x0) x0 = s.x;
-                    if (s.x > x1) x1 = s.x;
-                    if (s.y < y0) y0 = s.y;
-                    if (s.y > y1) y1 = s.y;
-                }
-                any = true;
-            }
-            if (!any) return false;
-            t.Rect = Rect.MinMaxRect(x0, y0, x1, y1);
             return true;
         }
 
-        private static void PlaceProxy(PlaceView view, Rect screen)
+        private static Rect Box(Vector3 feet, float halfWidth, float height)
         {
-            if (proxy == null)
-            {
-                var go = new GameObject("GK2Map_Target", typeof(RectTransform));
-                proxy = (RectTransform)go.transform;
-                proxy.SetParent(view.Viewport, false);
-                proxy.anchorMin = proxy.anchorMax = proxy.pivot = new Vector2(0.5f, 0.5f);
-            }
-            float scale = Mathf.Max(0.01f, proxy.lossyScale.x);
-            proxy.position = new Vector3(screen.center.x, screen.center.y, proxy.position.z);
-            proxy.sizeDelta = screen.size / scale;
+            Transform cam = CameraSystem.Instance.WorldCamera.transform;
+            Vector2 a = WorldTargets.Project(feet - cam.right * halfWidth), b = WorldTargets.Project(feet + cam.right * halfWidth + cam.up * height);
+            return Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
         }
 
-        private static void Show(PlaceView view, Target t, bool details)
+        private static void Show(PlaceView view, bool first)
         {
-            if (!TryRect(t)) return;
-            PlaceProxy(view, t.Rect);
-            var list = new List<LazyWidgetDataBase>();
-            TextStyle header = Style("headerTextStyle"), text = Style("descriptionTextStyle"), small = Style("smallDescriptionTextStyle");
-            list.Add(new UITooltipTextWidgetData(t.Name, TextAlignmentOptions.Center, header));
-            if (t.Door != null)
+            nextRefresh = Time.unscaledTime + RefreshSeconds;
+            if (tip == null) tip = new WorldTip("GK2Map_Target", Content);
+            if (!TryRect(hover) || !tip.Place(hover.Rect)) return;
+            if (hover.Door == null) { tip.Show(hover.World, detail, first); return; }
+            Styles s = Styles.Read();
+            if (s == null) return;
+            doorAction = view.Atlas.AreaOf(hover.Door.Dest.Position) != null ? Action.Enter : Action.Leave;
+            tip.Draw(new List<LazyWidgetDataBase>
             {
-                doorAction = view.Atlas.AreaOf(t.Door.Dest.Position) != null ? Action.Enter : Action.Leave;
-                list.Add(new UITooltipSeparatorWidgetData());
-                list.Add(new UITooltipTextWidgetData(Pad.Active ? Pad.Icon(GameKey.Select) : doorAction == Action.Enter ? L10n.DoorEnter : L10n.DoorLeave, TextAlignmentOptions.Center, text));
-            }
-            else if (AddBuildSite(list, t.Data, text)) { }
-            else if (details || Pad.Active)
-            {
-                var body = new List<LazyWidgetDataBase>();
-                AddQuality(body, t.Data);
-                AddCraft(body, t.Data, text);
-                AddContents(body, t.Data, text, small);
-                t.HasDetails = body.Count > 0;
-                if (body.Count > 0)
-                {
-                    list.Add(new UITooltipSeparatorWidgetData());
-                    if (details) list.AddRange(body);
-                    else list.Add(new UITooltipTextWidgetData(Pad.Icon(GameKey.Select), TextAlignmentOptions.Center, text));
-                }
-            }
-            Names.Scrub(list);
-            UITooltip.Show(list, proxy);
-        }
-
-        /// <summary>
-        /// Lugar de construção da cidade ainda vazio: o que o jogo oferece erguer ali
-        /// (<c>TownBuildingWgoComponent.GetAvailableBuildings</c>, que já respeita o que está liberado) e o custo de cada
-        /// opção, no widget nativo de itens necessários (mostra quanto o jogador tem de cada um).
-        /// </summary>
-        private static bool AddBuildSite(List<LazyWidgetDataBase> list, WgoData w, TextStyle text)
-        {
-            TownBuildingWgoComponent comp = w.TownBuildingWgoComponent;
-            if (comp == null) return false;
-            if (comp.IsActive)
-            {
-                string built = Names.Text(comp.TownBuildingId);
-                if (built == null) return false;
-                list.Add(new UITooltipSeparatorWidgetData());
-                list.Add(new UITooltipTextWidgetData(built, TextAlignmentOptions.Center, text));
-                return true;
-            }
-            bool any = false;
-            MultiInventory have = MainGame.PlayerController != null ? MainGame.PlayerController.WorkerMultiInventory : null;
-            foreach (TownBuildingDef def in comp.GetAvailableBuildings(w))
-            {
-                string name = Names.Text(def.id);
-                if (name == null) continue;
-                list.Add(new UITooltipSeparatorWidgetData());
-                list.Add(new UITooltipTextWidgetData(name, TextAlignmentOptions.Center, text));
-                if (have != null && def.needItems != null && def.needItems.Count > 0)
-                {
-                    var cost = new UITooltipNeedsItemWidgetData(def.needItems, have);
-                    if (cost.CraftItemCellsData.Count > 0) list.Add(cost);
-                }
-                any = true;
-            }
-            return any;
-        }
-
-        /// <summary>A mesma condição e o mesmo widget que o jogo usa para a qualidade de um objeto (<c>Wgo.SetWorldZoneWidgets</c>).</summary>
-        private static void AddQuality(List<LazyWidgetDataBase> list, WgoData w)
-        {
-            WorldZoneData zone = w.WorldZoneData;
-            if (zone == null || string.IsNullOrEmpty(zone.id) || zone.Definition == null) return;
-            if (zone.Definition.displayType == 0 || w.Definition.qualityDisplayType != WGODef.QualityDisplayType.Show) return;
-            if (string.IsNullOrEmpty(zone.Definition.qualityIcon)) return;
-            list.Add(new UIQualityTooltipWidgetData(zone.Definition.qualityIcon, w));
-        }
-
-        private static void AddCraft(List<LazyWidgetDataBase> list, WgoData w, TextStyle text)
-        {
-            CraftComponent cc = w.CraftComponent;
-            if (cc == null || !cc.HasCraftsInQueue) return;
-            CraftElementBase el = cc.CurrentCraftElement;
-            if (el == null || el.Def == null || el.Def.isHidden) return;
-            string name = Names.Text(el.Def.id);
-            if (name == null && el.Def is CraftDef cd)
-            {
-                string h = cd.TryGetResultingItemDef()?.GetHeader();
-                if (!string.IsNullOrEmpty(h) && !Names.IsDevId(h)) name = h;
-            }
-            if (name == null) return;
-            int total = el.TotalProgressTicks, done = el.ProgressTicks;
-            string progress = total > 0 ? "  " + Mathf.Clamp(Mathf.RoundToInt(100f * done / total), 0, 100) + "%" : "";
-            list.Add(new UITooltipTextWidgetData(L10n.Making + ": " + name + progress, TextAlignmentOptions.Center, text));
-        }
-
-        private static void AddContents(List<LazyWidgetDataBase> list, WgoData w, TextStyle text, TextStyle small)
-        {
-            Inventory inv = w.Inventory;
-            List<Item> items = inv != null && inv.Data != null ? inv.Data.Inventory : null;
-            if (items == null) return;
-            var order = new List<string>();
-            var counts = new Dictionary<string, int>();
-            foreach (Item it in items)
-            {
-                if (it == null || it.IsEmpty || it.Definition == null) continue;
-                string name = it.Definition.GetHeader();
-                if (string.IsNullOrEmpty(name) || Names.IsDevId(name)) continue;
-                if (!counts.ContainsKey(name)) { counts[name] = 0; order.Add(name); }
-                counts[name] += Mathf.Max(1, it.Count);
-            }
-            if (order.Count == 0) return;
-            list.Add(new UITooltipTextWidgetData(L10n.Contents, TextAlignmentOptions.Center, small));
-            var sb = new System.Text.StringBuilder();
-            for (int i = 0; i < order.Count && i < MaxItems; i++)
-            {
-                if (i > 0) sb.Append('\n');
-                sb.Append(order[i]).Append(" ×").Append(counts[order[i]]);
-            }
-            if (order.Count > MaxItems) sb.Append("\n+").Append(order.Count - MaxItems);
-            list.Add(new UITooltipTextWidgetData(sb.ToString(), TextAlignmentOptions.Center, text));
-        }
-
-        internal static TextStyle Style(string field)
-        {
-            if (!StyleFields.TryGetValue(field, out FieldInfo f)) StyleFields[field] = f = AccessTools.Field(typeof(UITooltip), field);
-            object tip = TooltipInstance.GetValue(null);
-            return tip == null || f == null ? null : (TextStyle)f.GetValue(tip);
+                new UITooltipTextWidgetData(hover.Name, TextAlignmentOptions.Center, s.Header),
+                new UITooltipSeparatorWidgetData(),
+                new UITooltipTextWidgetData(Pad.Active ? Pad.Icon(GameKey.Select) : doorAction == Action.Enter ? L10n.DoorEnter : L10n.DoorLeave, TextAlignmentOptions.Center, s.Description),
+            }, first);
         }
     }
 }

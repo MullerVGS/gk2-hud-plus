@@ -103,7 +103,7 @@ namespace GK2Hud.Tooltips
 
         private void Patch()
         {
-            TipWidgets.Acquire(harmony, false);
+            TipWidgets.Acquire(harmony, TipWidgets.User.Tooltips);
             PinKeyControl.Patch(harmony, pinKey);
             Type t = typeof(UITooltip);
             Type p = typeof(TooltipFeature);
@@ -497,6 +497,7 @@ namespace GK2Hud.Tooltips
             if (pin) HandlePin(mouse);
             else if (right)
             {
+                if (OverBubble(mouse)) rightFrame = Time.frameCount;
                 Bubble b = PinnedAt(mouse);
                 if (b != null && !b.Docked) Stack.CloseFrom(b);
             }
@@ -516,6 +517,22 @@ namespace GK2Hud.Tooltips
         internal void ReleaseSuppress(RectTransform rt)
         {
             if (rt != null && suppressTarget == rt) suppressTarget = null;
+        }
+
+        private int rightFrame = -1;
+
+        /// <summary>O ponteiro está sobre uma bolha fixada ou aberta por um termo: o que está embaixo não reage.</summary>
+        internal bool OverBubble(Vector2 mouse) => PinnedAt(mouse) != null || (Stack.Transient?.Contains(mouse) ?? false);
+
+        /// <summary>O clique direito deste frame já fechou uma bolha.</summary>
+        internal bool TookRightClick => rightFrame == Time.frameCount;
+
+        /// <summary>Fixa o tooltip nativo à mostra neste alvo (clique num objeto da vista do mapa).</summary>
+        internal bool PinShown(RectTransform target)
+        {
+            if (target == null || lastTarget != target || lastData == null || !NativeUp) return false;
+            PinNative(Native.Instance);
+            return true;
         }
 
         private Bubble PinnedAt(Vector2 mouse)
@@ -580,7 +597,7 @@ namespace GK2Hud.Tooltips
             b.Pinned = true;
             b.Parent = parent;
             b.Data = new List<LazyWidgetDataBase>(lastData);
-            b.Live = World.WorldHoverFeature.Current?.LiveFor(lastTarget) ?? Calendar.WheelFeature.Current?.LiveFor(lastTarget);
+            b.Live = World.WorldTip.LiveFor(lastTarget) ?? Calendar.WheelFeature.Current?.LiveFor(lastTarget);
             if (b.Live == null && lastEntity != null && lastPlain != null)
             {
                 var full = new List<LazyWidgetDataBase>(lastPlain);
@@ -618,7 +635,7 @@ namespace GK2Hud.Tooltips
             else
             {
                 b.RootPos = native.transform.position;
-                b.Anchor = World.WorldHoverFeature.Current?.AnchorFor(lastTarget);
+                b.Anchor = World.WorldTip.AnchorFor(lastTarget);
                 Vector2? at = b.Anchor?.Invoke();
                 if (at.HasValue) { b.AnchorAtPin = at.Value; b.PosAtPin = native.transform.position; }
                 else b.Anchor = null;

@@ -185,18 +185,22 @@ namespace GK2Hud.Tooltips
         private static readonly List<KeyValuePair<LazyWidgetContainer, LazyWidgetBase>> made = new List<KeyValuePair<LazyWidgetContainer, LazyWidgetBase>>();
         private static int users;
 
+        internal enum User { Tooltips, World, Map }
+
         /// <summary>
-        /// Tooltips e World usam os widgets e ligam e desligam separados. Cada uma entra com o seu método de prefixo:
-        /// soltar os patches de uma tira o método dela, e o mesmo método serviria às duas.
+        /// Tooltips, World e Map usam os widgets e ligam e desligam separados. Cada uma entra com o seu método de prefixo:
+        /// soltar os patches de uma tira o método dela, e o mesmo método serviria às outras.
         /// </summary>
-        public static void Acquire(Harmony harmony, bool world)
+        public static void Acquire(Harmony harmony, User user)
         {
             users++;
             harmony.Patch(AccessTools.Method(typeof(LazyWidgetContainer), nameof(LazyWidgetContainer.ConstructWidgets)),
-                prefix: new HarmonyMethod(typeof(TipWidgets), world ? nameof(EnsureForWorld) : nameof(EnsureForTooltips)));
+                prefix: new HarmonyMethod(typeof(TipWidgets), user == User.World ? nameof(EnsureForWorld) : user == User.Map ? nameof(EnsureForMap) : nameof(EnsureForTooltips)));
         }
 
         private static void EnsureForTooltips(LazyWidgetContainer __instance, List<LazyWidgetDataBase> dataList, Transform parent) => Ensure(__instance, dataList, parent);
+
+        private static void EnsureForMap(LazyWidgetContainer __instance, List<LazyWidgetDataBase> dataList, Transform parent) => Ensure(__instance, dataList, parent);
 
         private static void EnsureForWorld(LazyWidgetContainer __instance, List<LazyWidgetDataBase> dataList, Transform parent) => Ensure(__instance, dataList, parent);
 

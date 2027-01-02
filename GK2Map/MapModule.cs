@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using BepInEx.Configuration;
 using BepInEx.Logging;
+using GK2Hud.Tooltips;
 using GK2Shared;
 using HarmonyLib;
 using UnityEngine;
@@ -33,32 +34,19 @@ namespace GK2Map
         /// <summary>Nível de zoom atual do mapa (índice em <see cref="MapZoom.Levels"/>), comum às duas janelas de mapa.</summary>
         internal int ZoomIndex = MapZoom.DefaultLevel;
 
-        private TerrainMap terrain;
-
-        /// <summary>Mapa de onde há chão, montado na primeira vez que a vista precisa e refeito se o mundo for recarregado.</summary>
-        internal TerrainMap Terrain
-        {
-            get
-            {
-                ChunkManager cm = LazyBearTechnology.LazySingleton<ChunkManager>.Instance;
-                if (cm == null) return null;
-                if (terrain == null || !terrain.IsFor(cm) || terrain.Empty) terrain = new TerrainMap(cm);
-                return terrain;
-            }
-        }
-
         private Texture arrowsTexture;
-        private List<Vector2> arrows;
+        private volatile List<Vector2> arrows;
 
-        /// <summary>Setinhas da arte do mapa, lidas uma vez por textura; <c>null</c> enquanto a textura não carregou.</summary>
+        /// <summary>Setinhas da arte do mapa, lidas uma vez por textura; <c>null</c> enquanto ela não carregou e foi lida.</summary>
         internal List<Vector2> Arrows(Image mapImage, Vector2 mapSize)
         {
             Texture tex = mapImage != null && mapImage.sprite != null ? mapImage.sprite.texture : null;
             if (tex == null) return null;
-            if (arrows == null || arrowsTexture != tex)
+            if (arrowsTexture != tex)
             {
-                arrows = Places.FindArrows(mapImage, mapSize);
                 arrowsTexture = tex;
+                arrows = null;
+                Places.FindArrows(mapImage, mapSize, found => arrows = found);
             }
             return arrows;
         }
@@ -78,8 +66,9 @@ namespace GK2Map
                         Attach(w);
                     Orders.Patch(h);
                     MapPad.Start(h);
+                    TipWidgets.Acquire(h, TipWidgets.User.Map);
                     return this;
-                }, dispose: m => { MapPad.Stop(); Orders.Dispose(); m.RestoreAll(); });
+                }, dispose: m => { MapPad.Stop(); Orders.Dispose(); m.RestoreAll(); TipWidgets.Release(); Coverage.Forget(); });
             ZoomEnabled = host.Option(map, "MapZoom", "Map", "Zoom", true).Toggle;
             PlacesEnabled = host.Option(map, "MapPlaces", "Map", "Places", true).Toggle;
             OrdersEnabled = host.Option(map, "MapOrders", "Map", "Orders", true).Toggle;

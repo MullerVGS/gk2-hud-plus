@@ -19,6 +19,7 @@ namespace GK2Map
         public static readonly float[] Levels = { 0.5f, 1f, 1.5f, 2f };
         public const int DefaultLevel = 1;
         private const float AnimSeconds = 0.12f;
+        private const double CoverageMs = 1.0;   // por quadro, com o mapa aberto
 
         /// <summary>Para os cenários do green: posição do mouse e passos de scroll simulados.</summary>
         public static Vector2? VirtualMouse { get; set; }
@@ -55,7 +56,7 @@ namespace GK2Map
         private RectTransform hoverProxy;
         private bool pressOnPlace;
         private Rect? explored;
-        private readonly List<Rect> knownRects = new List<Rect>();
+        private readonly List<Rect> knownRects = new List<Rect>(), unknownRects = new List<Rect>();
         private Atlas atlas;
 
         public Atlas Atlas => atlas;
@@ -101,8 +102,9 @@ namespace GK2Map
             List<Vector2> arrows = p.Arrows(map.GetComponent<Image>(), baseSize);
             if (arrows == null) return;
             placesPending = false;
-            atlas = Atlas.Build(map, arrows, knownRects);
+            atlas = Atlas.Build(map, arrows, knownRects, unknownRects);
             places = atlas.ArrowPlaces;
+            if (atlas.KnownWorld.Count > 0) Coverage.Request(atlas, PlaceView.NearHalfExtents(scroll.viewport));
         }
 
         public Place PlaceAt(Vector2 mouse, float radius)
@@ -193,6 +195,7 @@ namespace GK2Map
         {
             MapModule p = MapModule.Instance;
             if (p == null || scroll == null || map == null) return;
+            Coverage.Current?.Tick(CoverageMs);
             if (PlaceView.Active) return;
             if (placesPending) BuildPlaces();
             int steps = ReadScroll();
@@ -231,6 +234,7 @@ namespace GK2Map
                 PadSteps = 0;
                 return t;
             }
+            if (VirtualMouse.HasValue) return 0;   // num cenário, a roda de quem está usando o computador não conta
             float y = Input.mouseScrollDelta.y;
             return y > 0.01f ? 1 : y < -0.01f ? -1 : 0;
         }
@@ -282,6 +286,7 @@ namespace GK2Map
         {
             explored = null;
             knownRects.Clear();
+            unknownRects.Clear();
             foreach (GameObject go in hiddenLabels) if (go != null) go.SetActive(true);
             hiddenLabels.Clear();
             GameSave save = MainGame.Instance != null ? MainGame.Instance.GameSave : null;
@@ -297,7 +302,6 @@ namespace GK2Map
             }
             foreach (UIMapZone zone in map.GetComponentsInChildren<UIMapZone>(true))
             {
-                if (!known.Contains(zone.Id) && !AlwaysVisibleRef(zone)) continue;
                 RectTransform clouds = zone.transform.Find("Clouds") as RectTransform;
                 if (clouds == null) continue;
                 clouds.GetWorldCorners(CornerBuffer);
@@ -305,8 +309,9 @@ namespace GK2Map
                 Vector2 edge = baseSize * 0.5f;
                 lo = Vector2.Max(lo, -edge);
                 hi = Vector2.Min(hi, edge);
-                if (hi.x > lo.x && hi.y > lo.y) knownRects.Add(Rect.MinMaxRect(lo.x, lo.y, hi.x, hi.y));
-                Grow(lo, hi);
+                bool open = known.Contains(zone.Id) || AlwaysVisibleRef(zone);
+                if (hi.x > lo.x && hi.y > lo.y) (open ? knownRects : unknownRects).Add(Rect.MinMaxRect(lo.x, lo.y, hi.x, hi.y));
+                if (open) Grow(lo, hi);
             }
             if (!any) return;
             if (player != null && player.gameObject.activeSelf)

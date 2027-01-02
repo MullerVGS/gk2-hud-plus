@@ -134,7 +134,6 @@
   "refund.hint": "{0} = number of points returned. Use one verb for refunding the perk here, in feature.Refund.name and in refund.ask.",
   "refund.pad": "Controller hint in the button bar at the bottom of the window, after the X button icon: gives back the perk. {0} = icon and points. Same verb as refund.hint, without the mouse click.",
   "refund.ask": "Yes/No question. {0} = points, {1} = a skull icon. The second line says what the player gets back.",
-  "map.making": "Label: item in production follows.",
   "map.contents": "Title: what is inside this container.",
   "map.outside": "Destination of a door that leads outdoors.",
   "picker.header": "Section title: items that can be used right now.",

@@ -338,14 +338,13 @@ Mod de jogador (`GK2Map/`, `arthur.gk2.map`), só informação, nas duas janelas
   Abre no enquadramento em que a zona cabe (escala normal ou metade); scroll alterna, arrasto/WASD andam dentro das
   zonas visitadas do mesmo interior; scroll para trás, botão direito, trocar de aba ou fechar a janela restauram tudo.
   Custo medido: 90–220 ms na primeira abertura de um local na sessão, ~10 ms depois.
-- **Inspeção** (só leitura): hover mostra o nome do objeto; clique fixa o tooltip nativo com qualidade (widget nativo),
-  craft em andamento e conteúdo do inventário. Nomes vêm do `GK2Hud/Names.cs` (linkado no csproj).
+- **Inspeção** (só leitura): o tooltip do mundo (ver "Tooltip único"). Nomes vêm do `GK2Hud/Names.cs`.
 - **Spoiler (0.1.1)**: a arte do mapa tem trechos sem nuvem e rótulos soltos fora de qualquer região (o nativo conta
   com o jogador não rolar até lá; o zoom afastado mostrava tudo de uma vez). A vista do mapa fica presa à área explorada
   (união das áreas de nuvens das regiões em `knownMapZones` + posição do jogador), em todos os níveis; rótulo solto e
   marco fora dela somem. Qualquer coisa nova que o mapa mostre passa por esse recorte.
 - **Câmera sem Cinemachine (0.1.1)**: bolhas de objetos, HUD e `ChunkManager` só se atualizam no
-  `Cinemachine.CinemachineCore.CameraUpdatedEvent`; a vista dispara o evento a cada frame (sem isso as bolhas ficam
+  `Cinemachine.CinemachineCore.CameraUpdatedEvent`; a vista dispara o evento quando anda (sem isso as bolhas ficam
   presas na tela ao arrastar). Fora da moldura: faixas do escurecimento nativo + um canvas preto na ordem 45 (acima das
   bolhas, 40; abaixo do HUD, 50). Personagens usam caixa fixa a partir dos pés (os limites do esqueleto são enormes).
 - **Navegação (0.2.0)**: no zoom máximo, mais um scroll desce ao **mundo aberto** naquele ponto do mapa (base,
@@ -367,14 +366,26 @@ Mod de jogador (`GK2Map/`, `arthur.gk2.map`), só informação, nas duas janelas
 - **Porão (0.2.1)**: porta cujo destino cai em corredor (fora de qualquer `WorldZone`, ex.: escada do cruzamento) vale
   se alguma zona da mesma área interna já foi visitada. Dentro de um interior a vista anda pelas zonas visitadas com
   folga de 5 unidades (corredores) e, se todas as zonas da área já foram visitadas, pela área interna inteira.
-- **Limite do cenário (0.2.1)**: as regiões do mapa e as áreas internas são maiores que o terreno desenhado; fora dele a
-  câmera mostra vazio. No mundo aberto a vista lê quatro linhas de 1 px nas próprias bordas (fim do frame, a cada
-  0,1 s) e empurra o foco para dentro onde a borda é uma faixa lisa (129 px com variação ≤1 por canal). Não servem: cor
-  do vazio (preto de dia, azulado à noite pelo pós-processamento; com faixa de 49 px/tolerância 2 o terreno escuro da
-  noite dava falso positivo), ladrilhos `LazyTerrainMeshData` (existem em camadas, também onde nada aparece) e a malha
-  de navegação (prende a vista em platôs e custa caro). Em interior basta o centro estar sobre um ladrilho (`TerrainMap`).
+- **Limite do mundo aberto (`Coverage.cs`, HUD+ 0.10.0)**: o que a vista mostra = o que o jogador vê andando. Parte da malha
+  de navegação (`AstarPath`, todos os grafos), só os trechos ligados a um lugar alcançado (porta, zona visitada, personagem ou
+  objeto de uso em região conhecida: há platôs andáveis onde ninguém chega), alargados pela tela do jogo (9,6 × 6,75
+  unidades). Região conhecida = `knownMapZones`; na fresta entre os retângulos vale a região mais próxima, e perto de uma
+  desconhecida vale o lado mais próximo. Por fim sai o que não tem malha nem objeto fixo e é ligado ao lado de fora (na beira
+  oeste o chão acaba sem penhasco). O resto fica sob uma máscara preta alinhada ao mundo, e o centro da vista anda por
+  tudo de uma vez, deslizando nas divisas. Tudo em (x, v = z + 0,75 × altura), o plano da tela: um platô aparece mais acima
+  do que o z dele. A leitura é fatiada (1 ms por quadro com o mapa aberto), a conta roda numa thread (~0,5 s) e só é refeita
+  quando o jogador conhece algo novo. **Não voltar** a adivinhar o limite pela imagem (trecho liso): terra com textura e
+  névoa enganavam. Em interior basta o centro estar sobre um ladrilho (`TerrainMap`, só os pedaços do lugar).
+- **Tooltip único (HUD+ 0.10.0)**: o objeto na vista usa o `WorldTip` e o `WorldContent` do `GK2Hud/World/`, os mesmos do hover
+  no mundo: mudou lá, mudou no mapa. `WorldTarget.Idle` liga o conteúdo de objeto parado (nome, construção, qualidade, o que
+  há dentro). Clique ou botão do meio fixa a bolha; no controle o A abre o detalhe no lugar. O `PlaceInspect` só decide o que
+  conta, qual está sob o cursor e as portas. O avulso `GK2Map` compila o código do GK2Hud inteiro por isso.
+- **Carga aos poucos (HUD+ 0.10.0)**: `PlaceView.Load` liga o mundo do centro para as bordas, ~12 ms por quadro, com cortinas pretas
+  no que falta; `Cull` dá ao `ChunkManager` uma projeção do tamanho do vão da janela (a tela em volta está coberta), então
+  nada fora dele é carregado nem desenhado. Parada, a vista refaz a visibilidade 5 vezes por segundo, não a cada quadro.
 - **O que é inspecionável (0.2.1)**: contorno em árvore e arbusto foi considerado exagero. Só entram portas, placas de
-  construção, personagens e objetos cujo `WGODef.interactionType` não é `None` (enfeite) nem `Work` (natureza colhível).
+  construção, personagens e objetos cujo `WGODef.interactionType` não é `None` (enfeite) nem `Work` (natureza colhível);
+  estes dois só enquanto têm algo em andamento (têm tooltip no mundo), e sem contorno.
 - **Custo de construção (0.2.1)**: placas de reparo da cidade (`repair_sign_*`, `TownBuildingPlace`) mostram no hover o
   que o jogo oferece erguer ali (`TownBuildingWgoComponent.GetAvailableBuildings`, que respeita o que está liberado) e o
   custo de cada opção no widget nativo `UITooltipNeedsItemWidgetData(needItems, WorkerMultiInventory)`.
@@ -387,7 +398,8 @@ Mod de jogador (`GK2Map/`, `arthur.gk2.map`), só informação, nas duas janelas
   `VendorOrderData.Count`) num `Inventory` falso por fileira; o mesmo item pedido duas vezes vai para outra fileira.
   Sem clipe próprio (o save de gravação não tem o ícone): usa o do Map.
 - Cenários: `gk2map-zoom.cs`, `gk2map-local.cs` (hover/entrar/scroll/sair/lista), `gk2map-inspecionar.cs`,
-  `gk2map-estado.cs` (lugar, nível, pilha, portas; scroll sobre um alvo), `gk2map-ir.cs` (vista externa num objeto),
+  `gk2map-estado.cs` (lugar, nível, pilha, portas; scroll sobre um alvo), `gk2map-ir.cs` (vista externa num objeto ou ponto X,Z;
+  ANDAR_X/ANDAR_Z atravessa o mundo), `gk2map-medir.cs` (abertura, quadros, draws e custo por rotina),
   `gk2map-pedidos.cs` (rola até o ícone dos pedidos e passa o mouse; o save precisa de pedido aceito).
 - O overlay de FPS de terceiros nos prints do blue marcava 11–14; a telemetria do blue (`gk2_fps`) no mesmo período
   ficou em 84–238. Consultar: `ssh vps 'docker exec victoriametrics wget -qO- "http://127.0.0.1:8428/api/v1/query_range?..."'`.
@@ -577,6 +589,9 @@ picos, não a média: o que custa 50 ms aqui vira 150–250 ms lá. Regras:
   `SystemInfo.graphicsUVStartsAtTop`).
 - **Assinatura só do que muda o desenho**: o que anda com o relógio (céu, contagens, deslocamento) é atualizado no lugar
   com referências guardadas, não entra na assinatura que reconstrói.
+- **`LLBase.L` é caro** (percorre a lista inteira de apelidos, ~0,3 ms; `Names.Wgo` de um objeto sem nome chegava a 4 ms): nunca
+  num laço de objetos. `Names.Wgo` guarda o resultado por idioma; na vista do mapa o nome só é procurado sob o cursor.
+  A lista de objetos da vista custava 66–86 ms a cada 0,5 s por isso (0.10.0: 0,7 ms).
 - **Medir**: `gk2_mod_seconds` cobre só o `Update` do `ModHost`. Callbacks (`Canvas.willRenderCanvases`, `LateUpdate`,
   coroutines, MonoBehaviours próprios, patches) e o layout que a Unity faz depois ficam de fora: cronometrar com Harmony
   num cenário (prefixo/postfixo com `Stopwatch` no método) e comparar antes/depois no green. A/B de funcionalidades com

@@ -342,7 +342,6 @@
   "refund.pad": "환불({0})",
   "refund.ask": "이 특성을 환불할까요?\n{0}, {1} 1개를 돌려받습니다.",
   "map.look_inside": "클릭하여 내부 보기",
-  "map.making": "제작 중",
   "map.contents": "내용물",
   "map.outside": "바깥",
   "map.door_enter": "클릭하여 들어가기",
