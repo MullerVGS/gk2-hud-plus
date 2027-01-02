@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planejador da oficina</title>
+<meta name="claude:search" content="Planejador de Graveyard Keeper 2: planta azul da oficina de esteiras, onde se montam bancadas, forjas e esteiras e se vê a linha rodando em simulação. Traz também a cola de receitas com busca, a calculadora de produção por dia e lições interativas sobre zumbis, esteiras e energia. Blueprint, cheat sheet, conveyor planner.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Jersey+20&display=swap">
+<link rel="stylesheet" href="estilo.css"></head><body>
+<claude-header><h1>Planejador da oficina</h1><nav id="abas"><a href="#oficina">Oficina</a><a href="#receitas">Receitas</a><a href="#calculadora">Calculadora</a><a href="#como-funciona">Como funciona</a></nav></claude-header>
+
+<main id="p-oficina" class="aba">
+  <div id="barra">
+    <label class="so">Blueprint<select id="bp"></select></label>
+    <button id="bNovo">Novo</button><button id="bCopiar">Duplicar</button><button id="bNome">Renomear</button><button id="bExcluir">Excluir</button>
+    <span class="sep"></span>
+    <button id="bDesfaz" title="Ctrl+Z">Desfazer</button><button id="bRefaz" title="Ctrl+Y">Refazer</button>
+    <span class="sep"></span>
+    <button id="bPlay" class="forte">Pausar</button>
+    <label class="so">Velocidade<select id="vel"><option value="1">1×</option><option value="6" selected>6×</option><option value="20">20×</option><option value="60">60×</option></select></label>
+    <button id="bTexto">Exportar</button><span id="salvo" role="status"></span>
+  </div>
+  <div id="mesa">
+    <div id="paleta" role="toolbar" aria-label="Peças"></div>
+    <div id="folha"><canvas id="cv" tabindex="0" aria-label="Planta da oficina"></canvas><div id="dica" role="status"></div><div id="zoom"><button id="zMais" aria-label="Aproximar">+</button><button id="zMenos" aria-label="Afastar">−</button><button id="zTudo">Ver tudo</button></div></div>
+    <aside id="painel"></aside>
+  </div>
+</main>
+
+<main id="p-receitas" class="aba">
+  <section class="busca"><label>Procurar item ou receita<input id="rBusca" type="search" placeholder="lingote, prego, kit…" autocomplete="off"></label><label>Estação<select id="rEst"></select></label><label>Maestria do zumbi<input id="rM" type="number" min="1" max="30" value="5"></label></section>
+  <div class="duas"><div id="rLista"></div><div id="rFicha"></div></div>
+</main>
+
+<main id="p-calculadora" class="aba">
+  <section class="busca"><label>Quero produzir<input id="cItem" list="cNomes" autocomplete="off"></label><datalist id="cNomes"></datalist><label>Quantos por dia do jogo<input id="cQtd" type="number" min="1" value="20"></label><label>Maestria dos zumbis<input id="cM" type="number" min="1" max="30" value="5"></label><label>Preferir<select id="cPref"><option value="1">Oficina de esteiras</option><option value="0">Estações comuns</option></select></label></section>
+  <div id="cSaida"></div>
+</main>
+
+<main id="p-como-funciona" class="aba"></main>
+<dialog id="dlg"></dialog>
+<script src="motor.js"></script><script src="app.js"></script>
+</body></html>
