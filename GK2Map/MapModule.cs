@@ -77,8 +77,9 @@ namespace GK2Map
                     foreach (MapPageWidget w in Object.FindObjectsByType<MapPageWidget>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
                         Attach(w);
                     Orders.Patch(h);
+                    MapPad.Start(h);
                     return this;
-                }, dispose: m => { Orders.Dispose(); m.RestoreAll(); });
+                }, dispose: m => { MapPad.Stop(); Orders.Dispose(); m.RestoreAll(); });
             ZoomEnabled = host.Option(map, "MapZoom", "Map", "Zoom", true).Toggle;
             PlacesEnabled = host.Option(map, "MapPlaces", "Map", "Places", true).Toggle;
             OrdersEnabled = host.Option(map, "MapOrders", "Map", "Orders", true).Toggle;

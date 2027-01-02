@@ -132,11 +132,12 @@ The button bar at the bottom of each window shows what is available, with the ga
 | Where | Buttons |
 | --- | --- |
 | Item tooltips | press the right stick: details in place |
+| Map | LT/RT zoom, left stick moves the game's cursor, A looks inside, goes through a door or shows details, B goes one step back, right stick moves the view |
 | Calendar tab | LB/RB reach it; D-pad or left stick changes the day, A opens a journal group, right stick scrolls |
 | Item picker | Y changes the sort order |
 | Zombie perks | X refunds the focused perk |
 
-Map zoom, looking inside places, tooltips in the world and the week popup still need a mouse.
+Tooltips in the world and the week popup still need a mouse.
 
 ## Install
 

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using GK2Hud;
+using GK2Shared;
 using HarmonyLib;
 using LazyBearTechnology;
 using TMPro;
@@ -30,6 +31,8 @@ namespace GK2Map
             public bool Character;
             /// <summary>Porta ou escada: clicar atravessa em vez de fixar o tooltip.</summary>
             public Door Door;
+            /// <summary>O clique tem detalhe para abrir (calculado ao mostrar o nome).</summary>
+            public bool HasDetails;
             public Vector3 Anchor;
             public Rect Rect;
         }
@@ -45,6 +48,13 @@ namespace GK2Map
         private static RectTransform proxy;
 
         public static string Describe => (pinned != null ? "fixado " + pinned.Data.id : hover != null ? "hover " + hover.Data.id : "nada") + " candidatos " + Candidates.Count;
+
+        internal enum Action { None, Enter, Leave, Details }
+
+        private static Action doorAction;
+
+        /// <summary>O que o botão de seleção faz no que está sob o cursor.</summary>
+        public static Action AtCursor => hover == null ? Action.None : hover.Door != null ? doorAction : hover.HasDetails ? Action.Details : Action.None;
 
         /// <summary>Renderers do objeto sob o cursor (ou fixado), para o contorno.</summary>
         public static Renderer[] HoverRenderers
@@ -84,7 +94,12 @@ namespace GK2Map
                 nextPick = now + PickSeconds;
                 Target at = over ? Pick(mouse) : null;
                 if (clicked && at != null && at.Door != null) return at.Door;
-                if (clicked)
+                if (clicked && Pad.Active && at != null && at == pinned)
+                {
+                    pinned = null;   // no controle o mesmo botão abre e fecha o detalhe
+                    Show(view, at, false);
+                }
+                else if (clicked)
                 {
                     pinned = at;
                     hover = at;
@@ -94,6 +109,7 @@ namespace GK2Map
                 else if (at != hover)
                 {
                     hover = at;
+                    if (Pad.Active) pinned = null;   // e sair do objeto volta ao básico, como nos tooltips de item
                     if (pinned == null)
                     {
                         if (at == null) UITooltip.Hide();
@@ -326,20 +342,23 @@ namespace GK2Map
             list.Add(new UITooltipTextWidgetData(t.Name, TextAlignmentOptions.Center, header));
             if (t.Door != null)
             {
+                doorAction = view.Atlas.AreaOf(t.Door.Dest.Position) != null ? Action.Enter : Action.Leave;
                 list.Add(new UITooltipSeparatorWidgetData());
-                list.Add(new UITooltipTextWidgetData(view.Atlas.AreaOf(t.Door.Dest.Position) != null ? L10n.DoorEnter : L10n.DoorLeave, TextAlignmentOptions.Center, text));
+                list.Add(new UITooltipTextWidgetData(Pad.Active ? Pad.Icon(GameKey.Select) : doorAction == Action.Enter ? L10n.DoorEnter : L10n.DoorLeave, TextAlignmentOptions.Center, text));
             }
             else if (AddBuildSite(list, t.Data, text)) { }
-            else if (details)
+            else if (details || Pad.Active)
             {
                 var body = new List<LazyWidgetDataBase>();
                 AddQuality(body, t.Data);
                 AddCraft(body, t.Data, text);
                 AddContents(body, t.Data, text, small);
+                t.HasDetails = body.Count > 0;
                 if (body.Count > 0)
                 {
                     list.Add(new UITooltipSeparatorWidgetData());
-                    list.AddRange(body);
+                    if (details) list.AddRange(body);
+                    else list.Add(new UITooltipTextWidgetData(Pad.Icon(GameKey.Select), TextAlignmentOptions.Center, text));
                 }
             }
             Names.Scrub(list);

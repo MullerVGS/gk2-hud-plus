@@ -14,9 +14,11 @@ public static class PadSim
 {
     private static Harmony harmony;
     private static GamepadButton next;
-    private static Vector2 stick;
+    private static Vector2 stick, leftStick;
     private static readonly AccessTools.FieldRef<LazyInput, List<GameKey>> Pressed = AccessTools.FieldRefAccess<LazyInput, List<GameKey>>("pressedKeys");
     private static readonly AccessTools.FieldRef<LazyInput, Vector2> Direction2 = AccessTools.FieldRefAccess<LazyInput, Vector2>("direction2");
+
+    private static readonly AccessTools.FieldRef<LazyInput, Vector2> Direction = AccessTools.FieldRefAccess<LazyInput, Vector2>("direction");
 
     public static void On()
     {
@@ -51,9 +53,19 @@ public static class PadSim
         yield return null;
     }
 
+    /// <summary>Segura o analógico esquerdo por <paramref name="frames"/> frames (só a direção, sem a navegação por foco).</summary>
+    public static IEnumerator LeftStick(Vector2 dir, int frames)
+    {
+        leftStick = dir;
+        for (int i = 0; i < frames; i++) yield return null;
+        leftStick = Vector2.zero;
+        yield return null;
+    }
+
     private static void Inject(LazyInput __instance)
     {
         if (stick != Vector2.zero) Direction2(__instance) = stick;
+        if (leftStick != Vector2.zero) Direction(__instance) = leftStick;
         if (next is null) return;
         foreach (GameKey k in LazyInput.GameBindings.gamepadBindings.Where(b => b.gamepadButton == next).Select(b => b.gameKey))
             if (!Pressed(__instance).Contains(k)) Pressed(__instance).Add(k);

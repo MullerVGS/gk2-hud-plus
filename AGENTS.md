@@ -196,7 +196,7 @@ Frase longa foi recusada ("coisa de programador"): onde o jogo tem widget ou íc
 - `docs/cenarios/fechar-janelas.cs` é preparo de todos os clipes: mexer nele defasa todos. O `gk2 check` precisa do
   `Steam_1` carregado (`carregar-slot.cs`); com o save de gravação ele acusa "deixou passar um bug conhecido".
 
-## Controle (HUD+ 0.8.1)
+## Controle (HUD+ 0.8.1, mapa na 0.8.2)
 
 Regra: o botão aparece com o ícone do jogo, nunca por escrito ("L3" foi recusado), e a dica mora onde o jogo põe as dele.
 
@@ -218,9 +218,18 @@ Regra: o botão aparece com o ícone do jogo, nunca por escrito ("L3" foi recusa
   deixa à vista (`Pad.VisibleBar`).
 - **Botão clonado num menu**: depois de criá-lo, `ReinitItems(focusOnFirstActive: true)`; com `false` o menu abre sem foco.
   Dica de botão desabilitado vai em `onNotInteractableEnter/Exit` do `LazyButton` (vale para mouse e foco; `EventTrigger` só mouse).
+- **Mapa** (`GK2Map/MapPad.cs`): `MapZoom.Mouse` devolve o cursor do jogo (`MapVirtualCursor`, analógico esquerdo), então hover,
+  âncora do zoom e portas valem sem mudança. LT/RT = passos da roda, A = clique, B = `PlaceView.StepBack`. Com a vista aberta o
+  `MapPageWidget.Update` e a navegação de marcos ficam parados e o A é sempre consumido: um marco escolhido por baixo
+  teleportaria o jogador. Textos oficiais: `action_inspect` (setinha), `ui_hint_enter`/`ui_hint_exit` (porta). O mapa não tem item
+  com foco, e o jogo só refaz a barra quando o foco muda: `MapPad.RefreshTips`.
 - **Testes**: `tools/snippet/PadSim.cs` força o modo controle e injeta botões; `controle.cs`
-  (`ACAO=item|calendario|perk|escolha|pausa|mouse`), na bateria do `gk2 update`. Falta: mapa (o jogo tem `MapVirtualCursor`),
-  tooltips no mundo (`PlayerInteractionComponent.WgoUnderInteraction`) e visão rápida do HUD.
+  (`ACAO=item|calendario|perk|escolha|pausa|mapa|vista|vista-fim|marcos|mouse`), na bateria do `gk2 update`. Exceção numa etapa
+  aninhada de cenário deixa a ponte esperando até o tempo esgotar e o cenário segue vivo no jogo (aperta botões no próximo
+  teste): reiniciar o green. O modo controle fica ligado até `ACAO=mouse`; o `gk2 rec` volta ao mouse sozinho, porque um clipe
+  gravado no modo controle passa no check e só se nota na imagem. Descer ao mundo na setinha da igreja não funciona nem com o mouse: o ponto cai fora das regiões
+  conhecidas; testar com `home`. Falta: tooltips no mundo e números do HUD (ideia: cursor no analógico direito, livre fora das
+  janelas).
 
 ## Calendário com a arte do jogo (HUD+ 0.4.0)
 

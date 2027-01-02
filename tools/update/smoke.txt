@@ -59,11 +59,17 @@ docs/cenarios/fechar-janelas.cs | fechadas |
 docs/cenarios/controle.cs ACAO=item | \AOK | controle-item
 docs/cenarios/controle.cs ACAO=calendario | \AOK | controle-calendario
 docs/cenarios/fechar-janelas.cs | fechadas |
+docs/cenarios/controle.cs ACAO=mapa | \AOK | controle-mapa
+docs/cenarios/controle.cs ACAO=vista | \AOK | controle-vista
+docs/cenarios/controle.cs ACAO=vista-fim | \AOK |
+docs/cenarios/controle.cs ACAO=marcos | \AOK | controle-marcos
+docs/cenarios/controle.cs ACAO=mouse | \AOK |
 docs/cenarios/controle.cs ACAO=pausa | \AOK | controle-pausa
 docs/cenarios/fechar-janelas.cs | fechadas |
 docs/cenarios/controle.cs ACAO=mouse | \AOK |
 tools/update/refund.cs FASE=hover | validado |
 docs/cenarios/controle.cs ACAO=perk | \AOK | controle-perk
+docs/cenarios/controle.cs ACAO=mouse | \AOK |
 docs/cenarios/fechar-janelas.cs | fechadas |
 docs/cenarios/insight-camadas.cs | local ligada | insight
 docs/cenarios/insight-camadas.cs LOCAL=false TECH=false | local desligada |

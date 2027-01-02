@@ -1,6 +1,8 @@
 // Controle simulado (só green): ACAO = "item" (foco num item do inventário, R3 abre e fecha o detalhe), "calendario"
 // (LB/RB passam pela aba; dias, grupos e rolagem), "perk" (X pede o refund), "escolha" (Y troca a ordem; precisa da
-// escolha de itens aberta), "pausa" (motivo do Save bloqueado no foco) ou "mouse" (fecha a escolha de itens e volta ao mouse). O modo controle fica
+// escolha de itens aberta), "pausa" (motivo do Save bloqueado no foco), "mapa" (cursor, LT/RT, A na setinha da igreja; termina na vista do interior),
+// "vista" (com a vista aberta: andar, detalhe, porta, B até o mapa; termina no mundo aberto pelo RT), "vista-fim" (B até o mapa), "marcos" (o
+// mapa dos marcos: direcional escolhe um, RT até o mundo e A lá dentro não teleporta) ou "mouse" (fecha a escolha de itens e o mapa dos marcos e volta ao mouse). O modo controle fica
 // ligado no fim, para o print. O resultado começa com OK ou FALHOU.
 using System.Collections;
 using System.Linq;
@@ -29,13 +31,26 @@ public static class Snippet
         {
             var picker = LazyUI.GetWindow<UIMultiInventoryWindow>();
             if (picker.IsShown) { picker.Close(); yield return null; }
+            var milestones = LazyUI.GetWindow<UIMapWindow>();
+            if (milestones.IsShown) { milestones.Close(); yield return null; }
             PadSim.Off(true);
             yield return "OK gamepad=" + LazyInput.IsGamepadActive;
             yield break;
         }
         PadSim.On();
-        IEnumerator body = ACAO == "item" ? Item() : ACAO == "calendario" ? Calendar() : ACAO == "perk" ? Perk() : ACAO == "escolha" ? Picker() : Pause();
-        while (body.MoveNext()) yield return body.Current;
+        IEnumerator body = ACAO == "item" ? Item() : ACAO == "calendario" ? Calendar() : ACAO == "perk" ? Perk() : ACAO == "escolha" ? Picker() : ACAO == "mapa" ? Map() : ACAO == "vista" ? View() : ACAO == "vista-fim" ? ViewEnd() : ACAO == "marcos" ? Milestones() : Pause();
+        // Etapas aninhadas andam aqui, e não na ponte: exceção numa delas vira falha em vez de travar o pedido.
+        var steps = new System.Collections.Generic.Stack<IEnumerator>();
+        steps.Push(body);
+        while (steps.Count > 0)
+        {
+            bool more;
+            try { more = steps.Peek().MoveNext(); }
+            catch (System.Exception e) { Check("exceção: " + e.GetType().Name + ": " + e.Message + " " + e.StackTrace, false); break; }
+            if (!more) { steps.Pop(); continue; }
+            if (steps.Peek().Current is IEnumerator inner) steps.Push(inner);
+            else yield return steps.Peek().Current;
+        }
         PadSim.Off(false);
         yield return (ok ? "OK" : "FALHOU") + log;
     }
@@ -56,6 +71,13 @@ public static class Snippet
     {
         var tip = (UITooltip)AccessTools.Field(typeof(UITooltip), "instance").GetValue(null);
         return tip.gameObject.activeSelf ? ((RectTransform)tip.transform).rect.height : 0f;
+    }
+
+    /// <summary>O que o tooltip nativo mostra: tipos e textos dos widgets ligados.</summary>
+    static string TipContent()
+    {
+        var tip = (UITooltip)AccessTools.Field(typeof(UITooltip), "instance").GetValue(null);
+        return tip.gameObject.activeSelf ? string.Join("|", tip.GetComponentsInChildren<LazyWidgetBase>(false).Select(x => x.GetType().Name + ":" + string.Join(",", x.GetComponentsInChildren<TMPro.TMP_Text>(false).Select(t => t.text)))) : "";
     }
 
     static IEnumerator Item()
@@ -173,6 +195,157 @@ public static class Snippet
         yield return PadSim.Press(GamepadButton.DRight, 15);
         var f = w.GetComponent<GamepadNavigationController>().FocusedItem;
         Check("foco num item da seção", f != null && f.GetComponent<UIItemCell>() != null);
+    }
+
+    // ---------- mapa ----------
+
+    static System.Type T(string name) => Demo.Plugin.GetType().Assembly.GetType("GK2Map." + name);
+    static object Zoom() => AccessTools.Property(T("MapZoom"), "Shown").GetValue(null);
+    static object V() => AccessTools.Property(T("PlaceView"), "Current").GetValue(null);
+    static int Level() => (int)AccessTools.Field(Demo.Module("Map").GetType(), "ZoomIndex").GetValue(Demo.Module("Map"));
+    static MapVirtualCursor Cursor() => (MapVirtualCursor)Demo.Prop(Zoom(), "Cursor");
+    static int Depth() => ((ICollection)AccessTools.Field(T("PlaceView"), "stack").GetValue(V())).Count;
+    static Vector3 Focus() => (Vector3)Demo.Prop(V(), "Focus");
+    static string PlaceOf() { object p = Demo.Prop(V(), "Place"); return AccessTools.Field(p.GetType(), "ZoneId").GetValue(p) + "/" + AccessTools.Field(p.GetType(), "Outdoor").GetValue(p); }
+
+    static IEnumerator AimArrow(string zone)
+    {
+        object z = Zoom();
+        object place = ((IEnumerable)AccessTools.Field(T("MapZoom"), "places").GetValue(z)).Cast<object>().FirstOrDefault(p => (string)AccessTools.Field(p.GetType(), "ZoneId").GetValue(p) == zone);
+        if (place == null) { Check("setinha de " + zone, false); yield break; }
+        var arrow = (Vector2)AccessTools.Field(place.GetType(), "MapPos").GetValue(place);
+        var scroll = (UnityEngine.UI.ScrollRect)Demo.Prop(z, "Scroll");
+        scroll.content.anchoredPosition = (Vector2)AccessTools.Method(T("MapZoom"), "Clamp").Invoke(z, new object[] { -arrow * (float)Demo.Prop(z, "Zoom") });
+        yield return null;
+        Vector3 at = ((RectTransform)Demo.Prop(z, "Map")).TransformPoint(arrow);
+        Cursor().SetPosition(new Vector3(at.x, at.y, Cursor().transform.position.z));
+        yield return Wait(12);
+    }
+
+    static IEnumerator Map()
+    {
+        CharacterWindow w = Window();
+        yield return Wait(10);
+        AccessTools.Property(T("MapZoom"), "VirtualMouse").SetValue(null, null);   // de cenários de mouse
+        Page(w, CharacterWindowData.CharPage.Map);
+        yield return Wait(25);
+        string bar = PadSim.Bar(w);
+        log.Append(" barra=" + bar);
+        Check("zoom com LT/RT na barra", bar.Contains("button-LT") && bar.Contains("button-RT"));
+        Check("sem dicas da aba anterior", !bar.Contains("button-X"));
+        Vector2 from = Cursor().transform.position;
+        yield return PadSim.LeftStick(Vector2.right, 15);
+        var mouse = (Vector2)AccessTools.Property(T("MapZoom"), "Mouse").GetValue(null);
+        Check("o mod segue o cursor do jogo (" + from + " → " + mouse + ")", mouse.x > from.x && (mouse - (Vector2)Cursor().transform.position).magnitude < 1f);
+        for (int i = 0; i < 4 && Level() > 1; i++) yield return PadSim.Press(GamepadButton.LT, 15);
+        int lv = Level();
+        yield return PadSim.Press(GamepadButton.RT, 20);
+        int near = Level();
+        yield return PadSim.Press(GamepadButton.LT, 20);
+        Check("RT aproxima e LT afasta (" + lv + ", " + near + ", " + Level() + ")", near == lv + 1 && Level() == lv);
+        yield return AimArrow("church");
+        bar = PadSim.Bar(w);
+        log.Append(" na setinha=" + bar);
+        Check("A na barra sobre a setinha", bar.Contains("button-A"));
+        yield return PadSim.Press(GamepadButton.A, 45);
+        Check("A abre o interior", V() != null);
+    }
+
+    static IEnumerator AimTarget(bool door)
+    {
+        System.Type pi = T("PlaceInspect");
+        yield return Wait(45);
+        var vp = (RectTransform)Demo.Prop(V(), "Viewport");
+        foreach (object c in ((IEnumerable)AccessTools.Field(pi, "Candidates").GetValue(null)).Cast<object>().ToList())
+        {
+            if ((AccessTools.Field(c.GetType(), "Door").GetValue(c) != null) != door) continue;
+            if (!(bool)AccessTools.Method(pi, "TryRect").Invoke(null, new[] { c })) continue;
+            Vector2 at = ((Rect)AccessTools.Field(c.GetType(), "Rect").GetValue(c)).center;
+            if (!RectTransformUtility.RectangleContainsScreenPoint(vp, at, null)) continue;
+            Cursor().SetPosition(new Vector3(at.x, at.y, Cursor().transform.position.z));
+            yield return Wait(20);
+            string action = AccessTools.Property(pi, "AtCursor").GetValue(null).ToString();
+            if (door ? action == "Enter" || action == "Leave" : action == "Details") { log.Append(" · alvo " + action); yield break; }
+        }
+        Check(door ? "porta à vista" : "objeto com detalhe à vista", false);
+    }
+
+    static IEnumerator View()
+    {
+        CharacterWindow w = Window();
+        if (V() == null) { Check("vista aberta", false); yield break; }
+        yield return PadSim.Press(GamepadButton.DUp, 15);
+        Check("direcional não escolhe marco escondido", ((MapPageWidget)Demo.Prop(Zoom(), "Widget")).CurrentSelected == null);
+        Vector3 f = Focus();
+        yield return PadSim.RightStick(Vector2.down, 15);
+        if (Focus() == f) yield return PadSim.RightStick(Vector2.up, 15);
+        Check("analógico direito anda (" + f + " → " + Focus() + ")", Focus() != f);
+        yield return AimTarget(true);
+        log.Append(" barra=" + PadSim.Bar(w));
+        string was = PlaceOf();
+        yield return PadSim.Press(GamepadButton.A, 40);
+        Check("A atravessa a porta (" + was + " → " + (V() != null ? PlaceOf() : "-") + ")", V() != null && PlaceOf() != was && Depth() == 1);
+        yield return PadSim.Press(GamepadButton.B, 40);
+        Check("B volta um passo", V() != null && PlaceOf() == was && Depth() == 0);
+        yield return PadSim.Press(GamepadButton.B, 30);
+        Check("B volta ao mapa com a janela aberta", V() == null && w.IsShown && Zoom() != null);
+        for (int i = 0; i < 4 && V() == null; i++)
+        {
+            yield return AimArrow("home");
+            yield return PadSim.Press(GamepadButton.RT, 25);
+        }
+        Check("RT no zoom máximo desce ao mundo", V() != null);
+        if (V() == null) yield break;
+        yield return AimTarget(false);
+        string basic = TipContent();
+        log.Append(" barra=" + PadSim.Bar(w));
+        yield return PadSim.Press(GamepadButton.A, 25);
+        string full = TipContent();
+        yield return PadSim.Press(GamepadButton.A, 25);
+        Check("A abre e fecha o detalhe (" + basic + " → " + full + ")", full != basic && TipContent() == basic);
+        yield return PadSim.Press(GamepadButton.A, 25);   // aberto, para o print
+    }
+
+    static IEnumerator Milestones()
+    {
+        AccessTools.Property(T("MapZoom"), "VirtualMouse").SetValue(null, null);
+        var w = LazyUI.GetWindow<UIMapWindow>();
+        w.Open(new MapPageWidgetData(MainGame.Instance.GameSave, true, ""));
+        yield return Wait(30);
+        Check("zoom na barra", PadSim.Bar(w).Contains("button-RT"));
+        for (int i = 0; i < 4 && Level() > 1; i++) yield return PadSim.Press(GamepadButton.LT, 15);
+        // O direcional é lido como tecla segurada; o simulador só aperta: chama a mesma navegação.
+        foreach (Vector2 d in new[] { Vector2.left, Vector2.right, Vector2.up, Vector2.down })
+            if (w.MapPageWidget.NavigateMilestones(d)) break;
+        yield return Wait(50);
+        Check("marco escolhido", w.MapPageWidget.CurrentSelected != null);
+        string bar = PadSim.Bar(w);
+        log.Append(" barra=" + bar);
+        Check("A continua do jogo no marco", bar.Contains("button-A") && !bar.Contains(LLBase.L("action_inspect")));
+        Vector3 at = MainGame.PlayerController.transform.position;
+        for (int i = 0; i < 4 && V() == null; i++) yield return PadSim.Press(GamepadButton.RT, 25);
+        if (V() == null) { log.Append(" · fora das regiões conhecidas, não desce"); w.Close(); yield break; }
+        Check("sem dica de marcos na vista", !PadSim.Bar(w).Contains("arrows"));
+        Cursor().SetPosition(new Vector3(700f, 300f, Cursor().transform.position.z));
+        yield return Wait(15);
+        yield return PadSim.Press(GamepadButton.A, 40);
+        Check("A na vista não teleporta", w.IsShown && (MainGame.PlayerController.transform.position - at).magnitude < 1f);
+        for (int i = 0; i < 5 && V() != null; i++) yield return PadSim.Press(GamepadButton.B, 25);
+        for (int i = 0; i < 4 && Level() > 1; i++) yield return PadSim.Press(GamepadButton.LT, 15);
+        yield return Wait(20);
+        Check("volta ao mapa", V() == null && w.IsShown);
+        Check("marco solto na volta", w.MapPageWidget.CurrentSelected == null && !PadSim.Bar(w).Contains("button-A"));
+    }
+
+    static IEnumerator ViewEnd()
+    {
+        CharacterWindow w = Window();
+        for (int i = 0; i < 5 && V() != null; i++) yield return PadSim.Press(GamepadButton.B, 25);
+        Check("de volta ao mapa", V() == null && w.IsShown);
+        for (int i = 0; i < 4 && Level() > 1; i++) yield return PadSim.Press(GamepadButton.LT, 15);
+        Check("zoom normal", Level() == 1);
+        yield return PadSim.Press(GamepadButton.B, 20);
+        Check("B fecha a janela", !w.IsShown);
     }
 
     static IEnumerator Pause()

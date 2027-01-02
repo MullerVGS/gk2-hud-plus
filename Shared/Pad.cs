@@ -18,7 +18,8 @@ namespace GK2Shared
         public GameKey Key;
         /// <summary>Ícone do botão (<see cref="Pad.Icon"/>).</summary>
         public Func<string> Icon;
-        /// <summary>Texto da dica para a janela de cima, ou nulo quando a ação não existe agora. Chamado a cada frame.</summary>
+        /// <summary>Texto da dica para a janela de cima, ou nulo quando a ação não existe agora; vazio = o botão vale, sem dica
+        /// na barra. Chamado a cada frame.</summary>
         public Func<GamepadNavigationController, string> Label;
         public Action Press;
         public Action<Exception> OnError;
@@ -122,7 +123,7 @@ namespace GK2Shared
                         label = a.Label(nav);
                         if (label == null) continue;
                     }
-                    now.Add(new KeyValuePair<string, string>(a.Icon(), label));
+                    if (label.Length > 0) now.Add(new KeyValuePair<string, string>(a.Icon(), label));
                 }
                 catch (Exception e) { a.OnError?.Invoke(e); }
             }

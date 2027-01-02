@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
+using GK2Shared;
 using HarmonyLib;
 using LazyBearTechnology;
 using TMPro;
@@ -92,8 +93,10 @@ namespace GK2Map
             v.owner = owner;
             v.place = place;
             v.cam = cam;
+            MapPad.LeaveMilestone(owner);
             v.Begin();
             Current = v;
+            MapPad.RefreshTips(owner);
             return true;
         }
 
@@ -173,6 +176,12 @@ namespace GK2Map
             Show(f.Place, f.Focus, f.Level);
         }
 
+        /// <summary>O B do controle: o mesmo passo para trás da roda.</summary>
+        public void StepBack()
+        {
+            if (!exited) Back();
+        }
+
         private float OrthoFor(int lvl) => lvl == 0 ? savedOrtho * 2f : savedOrtho;
 
         /// <summary>O local cabe inteiro na área do mapa na escala normal do jogo? Senão a vista abre afastada (metade).</summary>
@@ -244,23 +253,21 @@ namespace GK2Map
                 }
                 lastMouse = mouse;
             }
-            bool clicked = TestLeftClick;
-            TestLeftClick = false;
+            bool clicked = TestLeftClick || MapZoom.PadClick;
+            TestLeftClick = MapZoom.PadClick = false;
             if (pressed && Input.GetMouseButtonUp(0))
             {
                 if (!dragging && over) clicked = true;
                 pressed = dragging = false;
             }
-            if (!LazyInput.IsGamepadActive)
+            Vector2 dir = Pad.Active ? LazyInput.GetDirection2() : LazyInput.GetDirection();
+            if (dir.sqrMagnitude > 0.0001f)
             {
-                Vector2 dir = LazyInput.GetDirection();
-                if (dir.sqrMagnitude > 0.0001f)
-                {
-                    float k = KeyboardSpeed * (ortho / savedOrtho) * Time.unscaledDeltaTime;
-                    focus.x += dir.x * k;
-                    focus.z += dir.y * k;
-                }
+                float k = KeyboardSpeed * (ortho / savedOrtho) * Time.unscaledDeltaTime;
+                focus.x += dir.x * k;
+                focus.z += dir.y * k;
             }
+            if (Pad.Active) PushEdge(mouse, units);
             float target = OrthoFor(level);
             if (!Mathf.Approximately(ortho, target))
             {
@@ -276,6 +283,22 @@ namespace GK2Map
             outline.Draw(PlaceInspect.HoverRenderers, 2f * ortho / Screen.height);
             if (through != null) Through(through);
         }
+
+        /// <summary>Cursor do controle encostado na borda e ainda empurrando: a vista anda com ele, como no mapa nativo.</summary>
+        private void PushEdge(Vector2 at, float units)
+        {
+            MapVirtualCursor cursor = owner.Cursor;
+            if (cursor == null) return;
+            Vector2 d = cursor.DesiredMovementDelta;
+            if (d.sqrMagnitude <= 0.0001f) return;
+            Vector3[] c = new Vector3[4];
+            Viewport.GetWorldCorners(c);
+            float margin = EdgeMarginRef(owner.Widget) * LazyUI.ScaleFactor;
+            if (d.x < 0f && at.x < c[0].x + margin || d.x > 0f && at.x > c[2].x - margin) focus.x += d.x * units;
+            if (d.y < 0f && at.y < c[0].y + margin || d.y > 0f && at.y > c[2].y - margin) focus.z += d.y * units / Mathf.Max(0.1f, cam.transform.up.z);
+        }
+
+        private static readonly AccessTools.FieldRef<MapPageWidget, float> EdgeMarginRef = AccessTools.FieldRefAccess<MapPageWidget, float>("cursorBorderMargin");
 
         private const float DoorScrollRadius = 70f;
 
@@ -798,6 +821,7 @@ namespace GK2Map
                 if (brain != null) brain.enabled = brainWasEnabled;
                 RefreshChunks(false);
             }
+            MapPad.RefreshTips(MapZoom.Shown);
             Destroy(this);
         }
 

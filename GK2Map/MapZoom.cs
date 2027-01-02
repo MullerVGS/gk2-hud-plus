@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using GK2Shared;
 using HarmonyLib;
 using LazyBearTechnology;
 using TMPro;
@@ -23,7 +24,15 @@ namespace GK2Map
         public static Vector2? VirtualMouse { get; set; }
         public static int TestScroll { get; set; }
 
+        /// <summary>Controle (<see cref="MapPad"/>): passo de zoom e clique pedidos neste frame, no lugar da roda e do botão esquerdo.</summary>
+        public static int PadSteps { get; set; }
+        public static bool PadClick { get; set; }
+
+        /// <summary>O mapa aberto agora (são duas janelas com mapa).</summary>
+        public static MapZoom Shown { get; private set; }
+
         private static readonly AccessTools.FieldRef<MapPageWidget, ScrollRect> ScrollRef = AccessTools.FieldRefAccess<MapPageWidget, ScrollRect>("scrollRect");
+        private static readonly AccessTools.FieldRef<MapPageWidget, MapVirtualCursor> CursorRef = AccessTools.FieldRefAccess<MapPageWidget, MapVirtualCursor>("mapVirtualCursor");
         private static readonly AccessTools.FieldRef<MapPageWidget, RectTransform> MapRef = AccessTools.FieldRefAccess<MapPageWidget, RectTransform>("mapRect");
         private static readonly AccessTools.FieldRef<MapPageWidget, RectTransform> PlayerRef = AccessTools.FieldRefAccess<MapPageWidget, RectTransform>("playerIcon");
         private static readonly AccessTools.FieldRef<MapPageWidget, RectTransform> MilestonesRef = AccessTools.FieldRefAccess<MapPageWidget, RectTransform>("milestonesRect");
@@ -31,6 +40,8 @@ namespace GK2Map
         private MapPageWidget widget;
         private ScrollRect scroll;
         private RectTransform map;
+        private MapVirtualCursor cursor;
+        private bool tipsStale = true;
         private RectTransform player;
         private RectTransform milestones;
         private Vector2 baseSize;
@@ -54,13 +65,19 @@ namespace GK2Map
         public ScrollRect Scroll => scroll;
         public RectTransform Map => map;
         public float Zoom => zoom;
-        public static Vector2 Mouse => VirtualMouse ?? (Vector2)Input.mousePosition;
+        public MapVirtualCursor Cursor => cursor;
+        public Place Hovered => hovered;
+
+        /// <summary>Ponteiro em px de tela: o mouse ou, no controle, o cursor que o jogo mostra no mapa.</summary>
+        public static Vector2 Mouse => VirtualMouse ?? (Pad.Active && Shown != null && Shown.cursor != null ? (Vector2)Shown.cursor.transform.position : (Vector2)Input.mousePosition);
 
         public void OnRedraw(MapPageWidget w)
         {
             widget = w;
             scroll = ScrollRef(w);
             map = MapRef(w);
+            cursor = CursorRef(w);
+            tipsStale = true;
             player = PlayerRef(w);
             milestones = MilestonesRef(w);
             if (scroll == null || map == null || scroll.content == null || scroll.viewport == null) return;
@@ -106,7 +123,7 @@ namespace GK2Map
         private void UpdatePlaces(int steps)
         {
             Vector2 mouse = Mouse;
-            Place at = PlaceAt(mouse, Mathf.Max(8f, 10f / zoom));
+            Place at = PlaceAt(mouse, Pad.Active ? Mathf.Max(10f, 14f / zoom) : Mathf.Max(8f, 10f / zoom));
             if (at != hovered)
             {
                 hovered = at;
@@ -122,11 +139,12 @@ namespace GK2Map
                     }
                     hoverProxy.anchoredPosition = at.MapPos;
                     hoverProxy.localScale = Vector3.one / zoom;
-                    UITooltip.ShowSimpleInfo(hoverProxy, L10n.LookInside, default, at.Title);
+                    UITooltip.ShowSimpleInfo(hoverProxy, Pad.Active ? Pad.Icon(GameKey.Select) : L10n.LookInside, default, at.Title);
                 }
             }
             if (Input.GetMouseButtonDown(0)) pressOnPlace = hovered != null;
-            bool click = PlaceView.TestLeftClick;
+            bool click = PlaceView.TestLeftClick || PadClick;
+            PadClick = false;
             if (Input.GetMouseButtonUp(0))
             {
                 click |= pressOnPlace && hovered != null;
@@ -162,7 +180,12 @@ namespace GK2Map
 
         private void Update()
         {
-            try { UpdateBody(); }
+            try
+            {
+                Shown = this;
+                if (tipsStale) { tipsStale = false; MapPad.RefreshTips(this); }
+                UpdateBody();
+            }
             catch (System.Exception e) { MapModule.Fail(e, "MapZoom.Update"); }
         }
 
@@ -202,7 +225,12 @@ namespace GK2Map
                 TestScroll = 0;
                 return t;
             }
-            if (LazyInput.IsGamepadActive) return 0;
+            if (Pad.Active)
+            {
+                int t = PadSteps;
+                PadSteps = 0;
+                return t;
+            }
             float y = Input.mouseScrollDelta.y;
             return y > 0.01f ? 1 : y < -0.01f ? -1 : 0;
         }
@@ -364,6 +392,10 @@ namespace GK2Map
             if (hovered != null) UITooltip.Hide();
             hovered = null;
             pressOnPlace = false;
+            PadSteps = 0;
+            PadClick = false;
+            tipsStale = true;
+            if (Shown == this) Shown = null;
         }
 
         public void Restore()

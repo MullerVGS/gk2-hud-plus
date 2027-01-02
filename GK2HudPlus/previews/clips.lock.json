@@ -121,11 +121,11 @@
     }
   },
   "Map": {
-    "date": "2026-12-28",
+    "date": "2027-01-01",
     "files": {
-      "GK2Map/MapModule.cs": "b7dae4759cafa27a",
-      "GK2Map/MapZoom.cs": "52ec3855c9d322d5",
-      "GK2Map/PlaceView.cs": "49244608db2db5eb",
+      "GK2Map/MapModule.cs": "14c1a4816d711950",
+      "GK2Map/MapZoom.cs": "cda20bf956b2ff6f",
+      "GK2Map/PlaceView.cs": "4ed4aed2b0d2442f",
       "GK2Map/Places.cs": "ee5418952960f700",
       "GK2Map/TerrainMap.cs": "900ee922d691a2a3",
       "clips.txt": "4d78252ea7e5bc46",
@@ -137,14 +137,14 @@
     },
     "game": "1.014.5",
     "media": {
-      "webm": "614643192cf4b19e",
-      "webp": "3dfada3661676cb7"
+      "webm": "9f349ce3ab56f9c2",
+      "webp": "a47a7a7abcaf6e04"
     }
   },
   "MapOrders": {
-    "date": "2026-12-28",
+    "date": "2027-01-01",
     "files": {
-      "GK2Map/MapModule.cs": "b7dae4759cafa27a",
+      "GK2Map/MapModule.cs": "14c1a4816d711950",
       "GK2Map/Orders.cs": "e8368032028c75cc",
       "clips.txt": "e6d6473aa36bd8ea",
       "docs/cenarios/demo-orders.cs": "50160356fcb04bef",
@@ -156,22 +156,23 @@
     },
     "game": "1.014.5",
     "media": {
-      "webm": "70e0f3fb72f6298e",
-      "webp": "b60d8d4c554431b1"
+      "webm": "60012a4c98e203d7",
+      "webp": "d50f16a320364020"
     }
   },
   "MapPlaces": {
-    "date": "2026-12-28",
+    "date": "2027-01-01",
     "files": {
       "GK2Map/L10n.cs": "8134816679b09ba2",
-      "GK2Map/MapModule.cs": "b7dae4759cafa27a",
-      "GK2Map/MapZoom.cs": "52ec3855c9d322d5",
+      "GK2Map/MapModule.cs": "14c1a4816d711950",
+      "GK2Map/MapPad.cs": "df04c0e00909ce43",
+      "GK2Map/MapZoom.cs": "cda20bf956b2ff6f",
       "GK2Map/Orders.cs": "e8368032028c75cc",
       "GK2Map/Outline.cs": "232b01b4333ea851",
-      "GK2Map/PlaceInspect.cs": "d0d83306174d0ecb",
-      "GK2Map/PlaceView.cs": "49244608db2db5eb",
+      "GK2Map/PlaceInspect.cs": "27a7777cf7e92d3f",
+      "GK2Map/PlaceView.cs": "4ed4aed2b0d2442f",
       "GK2Map/Places.cs": "ee5418952960f700",
-      "GK2Map/Plugin.cs": "7add8d6e52eeb6ec",
+      "GK2Map/Plugin.cs": "98771154549f17b8",
       "GK2Map/TerrainMap.cs": "900ee922d691a2a3",
       "GK2Map/ZoneInfo.cs": "1a9b89e6b50720ae",
       "clips.txt": "8db060cad52df470",
@@ -183,8 +184,8 @@
     },
     "game": "1.014.5",
     "media": {
-      "webm": "c1e8582be322a01a",
-      "webp": "6d65e4d605bd782a"
+      "webm": "5e141f77395e52e9",
+      "webp": "a17433ae5902e6b5"
     }
   },
   "Quests": {
